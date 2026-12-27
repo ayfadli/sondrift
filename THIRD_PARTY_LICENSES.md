@@ -6,7 +6,10 @@ Sondrift itself has **no license yet**. That is the maintainer's decision; see
 | Component | License | How it is used |
 |---|---|---|
 | DPDFNet model weights | Apache-2.0 | Compiled into the program. [Details](models/dpdfnet/README.md) |
-| FFmpeg, FFprobe | LGPL-2.1-or-later, or GPL if built with GPL parts | Run as separate programs. **Not bundled yet**; developers use their own copy. Releases must ship an LGPL build |
+| FFmpeg, FFprobe | LGPL-2.1-or-later | Run as separate programs. The installers contain a build without GPL parts, made by `scripts/build-ffmpeg.sh`; developers use their own copy |
+| LAME | LGPL-2.0-or-later | Inside that FFmpeg, for MP3 |
+| dav1d | BSD-2-Clause | Inside that FFmpeg, for AV1 |
+| zlib | Zlib | Inside that FFmpeg on Windows; macOS has its own |
 | Rust crates | MIT or Apache-2.0 for almost all; also Zlib and Unicode-3.0 | Compiled in. Checked for macOS and Windows on 2026-12-27: no GPL, LGPL or AGPL |
 | `cssparser`, `cssparser-macros`, `dtoa-short`, `selectors`, `option-ext` | MPL-2.0 | Come with Tauri, unmodified. The app may have any license, but releases must say where their source is |
 | React, Tauri's JavaScript API | MIT; Apache-2.0 or MIT | Part of the desktop app's page |

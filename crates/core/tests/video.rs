@@ -365,13 +365,7 @@ fn everything_else_in_the_file_is_kept() {
                 stream_tags=language:format_tags=title:chapter=start_time,end_time:chapter_tags=title";
             text(
                 "ffprobe",
-                &[
-                    "-show_entries",
-                    entries,
-                    "-of",
-                    "json",
-                    name(file),
-                ],
+                &["-show_entries", entries, "-of", "json", name(file)],
             )
         };
         assert_eq!(show(&input), show(&output), "{file}");

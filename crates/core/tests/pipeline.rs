@@ -192,7 +192,8 @@ fn every_sample_rate_keeps_length_and_timing() {
 fn compressed_formats_keep_timing() {
     let folder = tempfile::tempdir().unwrap();
     for name in ["a.mp3", "a.m4a", "a.flac", "a.opus"] {
-        let input = speech(folder.path(), name, &[]);
+        // Without libopus, FFmpeg only writes Opus with its own experimental encoder.
+        let input = speech(folder.path(), name, &["-strict", "experimental"]);
         let output = folder.path().join(format!("{name}.wav"));
         run(&input, &output, DENOISE).unwrap();
         let shift = lag(&samples(&input, 0), &samples(&output, 0));

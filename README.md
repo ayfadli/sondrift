@@ -3,10 +3,10 @@
 Sondrift cleans up speech recordings on your own computer: it removes background noise, cuts rumble, evens
 out voices and sets loudness. No account, no upload, no microphone needed.
 
-[![The introduction of Sondrift: a sound wave glows behind a horizon, a video is opened, and a line divides a recording into before and after](docs/images/introduction.webp)](docs/images/introduction.mp4)
+![The introduction of Sondrift: a sound wave glows behind a horizon, a video is opened, and a line divides a recording into before and after](docs/images/introduction.webp)
 
-This is the introduction that the app shows when it is opened for the first time.
-[Watch it as a video](docs/images/introduction.mp4) (19 seconds, no sound).
+This is the introduction that the app shows when it is opened for the first time. You can also
+[download it as a video](docs/images/introduction.mp4?raw=true) (MP4, 2 MB, no sound).
 
 ## Download
 

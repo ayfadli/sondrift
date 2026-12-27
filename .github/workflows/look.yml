@@ -1,0 +1,52 @@
+name: Look
+on:
+  push:
+    branches: [installers-look]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  look:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sondrift-x86_64-pc-windows-msvc
+          run-id: 52173784773
+          github-token: ${{ github.token }}
+          path: got
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory pictures | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($name) {
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $i.Save("$PWD\pictures\$name.png"); "screen $($b.Width)x$($b.Height)"
+          }
+          function State($name) {
+            "=== $name"
+            Get-Process sondrift-desktop, msedgewebview2 -ErrorAction SilentlyContinue | Format-Table Id, ProcessName, MainWindowTitle, Responding | Out-String
+            Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' } | ForEach-Object CommandLine
+            netstat -ano | Select-String ':9333'
+            try { Invoke-RestMethod http://127.0.0.1:9333/json | ConvertTo-Json } catch { "no port: $_" }
+            Shot $name
+          }
+          Start-Process -Wait (Get-Item got\*-setup.exe) /S
+          $exe = "$env:LOCALAPPDATA\Sondrift\sondrift-desktop.exe"
+          'elevated: ' + ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')
+          Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue | Select-Object pv
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
+          $p = Start-Process $exe -PassThru; Start-Sleep 15; State 'variable'
+          Stop-Process $p; Start-Sleep 3; Remove-Item Env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
+          $k = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Force $k | Out-Null; New-ItemProperty -Force $k -Name 'sondrift-desktop.exe' -Value '--remote-debugging-port=9333' | Out-Null
+          $p = Start-Process $exe -PassThru; Start-Sleep 15; State 'policy'
+          Stop-Process $p
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with: { name: pictures, path: pictures }

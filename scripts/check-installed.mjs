@@ -3,6 +3,8 @@
  * find everything it needs next to itself, so it gets no other programs than those of Windows.
  *
  *   node scripts/check-installed.mjs <folder of the app> <recording> <folder for pictures>
+ *
+ * Only for machines that are thrown away afterwards: it changes a policy of Windows.
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -11,12 +13,11 @@ import { join, resolve } from 'node:path';
 
 const [folder, recording, pictures] = process.argv.slice(2).map((path) => resolve(path));
 const PORT = 9333;
+// Through a policy, because WebView2 ignores its environment variable in programs of an administrator.
+execFileSync('reg', ['add', 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments',
+  '/v', 'sondrift-desktop.exe', '/d', `--remote-debugging-port=${PORT}`, '/f']);
 const windows = process.env.SystemRoot;
-const env = {
-  ...process.env,
-  PATH: `${windows}\\System32;${windows}`,
-  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
-};
+const env = { ...process.env, PATH: `${windows}\\System32;${windows}` };
 for (const name of Object.keys(env)) if (/^(Path|SONDRIFT_.*)$/.test(name)) delete env[name];
 const tool = (name, ...args) => execFileSync(join(folder, `${name}.exe`), args, { env }).toString();
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));

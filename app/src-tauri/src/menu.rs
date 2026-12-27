@@ -2,12 +2,15 @@
 
 use serde::Deserialize;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu, SubmenuBuilder};
-use tauri::{AppHandle, Emitter, Manager, Wry};
+#[cfg(target_os = "macos")]
+use tauri::Emitter;
+use tauri::{AppHandle, Manager, Wry};
 
 use crate::failure::Failure;
 
 const QUIT: &str = "quit";
 /// Sent to the page with the name of the chosen action.
+#[cfg(target_os = "macos")]
 const EVENT: &str = "menu";
 
 #[derive(Debug, Clone, Deserialize)]
@@ -89,6 +92,7 @@ pub fn build(app: &AppHandle, sections: &[Section]) -> tauri::Result<Menu<Wry>> 
     Ok(menu)
 }
 
+#[cfg(target_os = "macos")]
 pub fn chosen(app: &AppHandle, action: &str) {
     if action == QUIT {
         for window in app.webview_windows().values() {

@@ -3,8 +3,8 @@
 Sondrift cleans up speech recordings on your own computer: it removes background noise, cuts rumble, evens
 out voices and sets loudness. No account, no upload, no microphone needed.
 
-**Status: early development.** There is a desktop app and a command-line tool. There are installers for tests, but no
-release yet.
+**Status: early development.** There is a desktop app and a command-line tool. You can
+[download a test build](https://github.com/ayfadli/sondrift/releases) for macOS and Windows; there is no finished release yet.
 
 | | |
 |---|---|
@@ -37,14 +37,16 @@ keep some of the room sound, `--track` to choose an audio track, and `sondrift i
 
 ## Test installers
 
-The [Installers workflow](https://github.com/ayfadli/sondrift/actions/workflows/installers.yml) builds a disk image for Macs with
-Apple Silicon (macOS 14 or newer) and an installer for Windows 10 and 11 (x64). FFmpeg is included, nothing else is needed. They are at
-the bottom of each finished run, for anyone who is signed in to GitHub.
+The [Releases page](https://github.com/ayfadli/sondrift/releases) has a disk image (`.dmg`) for Macs with Apple Silicon (macOS 14 or
+newer) and an installer (`.exe`) for Windows 10 and 11 (x64). FFmpeg is included, nothing else is needed.
 
 They are not signed by a known developer, so both systems warn:
 
 - **macOS:** open the app once, then allow it in System Settings, Privacy & Security, with "Open Anyway".
 - **Windows:** choose "More info", then "Run anyway".
+
+Newer builds between releases are at the bottom of each finished run of the
+[Installers workflow](https://github.com/ayfadli/sondrift/actions/workflows/installers.yml), for anyone who is signed in to GitHub.
 
 ## Desktop app from source
 

@@ -368,7 +368,6 @@ fn everything_else_in_the_file_is_kept() {
                 &[
                     "-show_entries",
                     entries,
-                    "-show_chapters",
                     "-of",
                     "json",
                     name(file),

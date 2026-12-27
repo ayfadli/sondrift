@@ -16,6 +16,22 @@ macro_rules! choices {
 }
 
 choices!(Startup { Last, Empty });
+// The page has their names and texts, see `i18n.ts`.
+choices!(Language {
+    System,
+    En,
+    Es,
+    Fr,
+    De,
+    It,
+    Pt,
+    Ru,
+    Ar,
+    Hi,
+    Zh,
+    Ja,
+    Ko
+});
 choices!(Theme {
     Dark,
     Light,
@@ -60,6 +76,7 @@ pub struct Preferences {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct General {
+    pub language: Language,
     pub startup: Startup,
     /// Where the dialog for projects starts.
     pub project_folder: Option<PathBuf>,
@@ -123,6 +140,7 @@ pub struct Export {
 impl Default for General {
     fn default() -> Self {
         Self {
+            language: Language::System,
             startup: Startup::Last,
             project_folder: None,
             confirm_remove: true,
@@ -272,7 +290,7 @@ mod tests {
     #[test]
     fn keeps_good_values_and_drops_bad_ones() {
         let saved = json!({
-            "general": { "autosave": false, "startup": "never", "recent": 500, "unknown": 1 },
+            "general": { "language": "tlh", "autosave": false, "startup": "never", "recent": 500, "unknown": 1 },
             "audio": { "bits": 20, "format": "flac", "sample_rate": 96000 },
             "export": { "name": "  ", "ask": "yes", "clash": "replace" },
             "shortcuts": { "play": "K" },
@@ -281,6 +299,7 @@ mod tests {
         });
         let p = Preferences::from_saved(&saved);
         assert!(!p.general.autosave);
+        assert_eq!(p.general.language, Language::System);
         assert_eq!((p.general.startup, p.general.recent), (Startup::Last, 30));
         assert_eq!(
             (p.audio.format, p.audio.sample_rate),
@@ -300,6 +319,7 @@ mod tests {
     fn survives_being_saved_and_read() {
         let mut p = Preferences::default();
         p.appearance.scale = 125;
+        p.general.language = Language::Ar;
         p.export.folder = Some("/somewhere/else".into());
         let saved = serde_json::to_value(&p).unwrap();
         assert_eq!(Preferences::from_saved(&saved), p);

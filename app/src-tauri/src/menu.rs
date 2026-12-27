@@ -9,6 +9,7 @@ use tauri::Manager;
 use tauri::{AppHandle, Wry};
 
 use crate::failure::Failure;
+use crate::words::say;
 
 const QUIT: &str = "quit";
 /// Sent to the page with the name of the chosen action.
@@ -17,6 +18,8 @@ const EVENT: &str = "menu";
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Section {
+    /// `OWN` and `EDIT` also get items of the system.
+    id: String,
     title: String,
     /// Groups are divided by lines.
     groups: Vec<Vec<Item>>,
@@ -32,7 +35,8 @@ pub struct Item {
 }
 
 /// The section that goes into the menu with the name of the app.
-const OWN: &str = "Sondrift";
+const OWN: &str = "app";
+const EDIT: &str = "edit";
 
 fn section(app: &AppHandle, section: &Section) -> tauri::Result<Submenu<Wry>> {
     let menu = Submenu::new(app, &section.title, true)?;
@@ -51,12 +55,15 @@ fn section(app: &AppHandle, section: &Section) -> tauri::Result<Submenu<Wry>> {
             )?)?;
         }
     }
-    if section.title == "Edit" {
+    if section.id == EDIT {
         menu.append(&PredefinedMenuItem::separator(app)?)?;
-        menu.append(&PredefinedMenuItem::cut(app, None)?)?;
-        menu.append(&PredefinedMenuItem::copy(app, None)?)?;
-        menu.append(&PredefinedMenuItem::paste(app, None)?)?;
-        menu.append(&PredefinedMenuItem::select_all(app, None)?)?;
+        menu.append(&PredefinedMenuItem::cut(app, Some(&say(app, "Cut")))?)?;
+        menu.append(&PredefinedMenuItem::copy(app, Some(&say(app, "Copy")))?)?;
+        menu.append(&PredefinedMenuItem::paste(app, Some(&say(app, "Paste")))?)?;
+        menu.append(&PredefinedMenuItem::select_all(
+            app,
+            Some(&say(app, "Select All")),
+        )?)?;
     }
     Ok(menu)
 }
@@ -65,19 +72,19 @@ pub fn build(app: &AppHandle, sections: &[Section]) -> tauri::Result<Menu<Wry>> 
     let menu = Menu::new(app)?;
     // The system's own Quit ends the app at once, without the question that closing the window
     // leads to.
-    let quit = MenuItem::with_id(app, QUIT, "Quit Sondrift", true, Some("Cmd+Q"))?;
-    let (own, others): (Vec<_>, Vec<_>) = sections.iter().partition(|s| s.title == OWN);
+    let quit = MenuItem::with_id(app, QUIT, say(app, "Quit Sondrift"), true, Some("Cmd+Q"))?;
+    let (own, others): (Vec<_>, Vec<_>) = sections.iter().partition(|s| s.id == OWN);
     let first = match own.first() {
         Some(own) => section(app, own)?,
-        None => Submenu::new(app, OWN, true)?,
+        None => Submenu::new(app, "Sondrift", true)?,
     };
     first.append_items(&[
         &PredefinedMenuItem::separator(app)?,
-        &PredefinedMenuItem::services(app, None)?,
+        &PredefinedMenuItem::services(app, Some(&say(app, "Services")))?,
         &PredefinedMenuItem::separator(app)?,
-        &PredefinedMenuItem::hide(app, None)?,
-        &PredefinedMenuItem::hide_others(app, None)?,
-        &PredefinedMenuItem::show_all(app, None)?,
+        &PredefinedMenuItem::hide(app, Some(&say(app, "Hide Sondrift")))?,
+        &PredefinedMenuItem::hide_others(app, Some(&say(app, "Hide Others")))?,
+        &PredefinedMenuItem::show_all(app, Some(&say(app, "Show All")))?,
         &PredefinedMenuItem::separator(app)?,
         &quit,
     ])?;
@@ -85,10 +92,10 @@ pub fn build(app: &AppHandle, sections: &[Section]) -> tauri::Result<Menu<Wry>> 
     for part in others {
         menu.append(&section(app, part)?)?;
     }
-    let window = SubmenuBuilder::new(app, "Window")
-        .minimize()
-        .maximize()
-        .fullscreen()
+    let window = SubmenuBuilder::new(app, say(app, "Window"))
+        .minimize_with_text(say(app, "Minimize"))
+        .maximize_with_text(say(app, "Zoom"))
+        .fullscreen_with_text(say(app, "Full Screen"))
         .build()?;
     menu.append(&window)?;
     Ok(menu)

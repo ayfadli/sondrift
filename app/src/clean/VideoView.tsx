@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { percent } from '../format';
+import { join, t } from '../i18n';
 import type { Player } from '../player';
 import type { Doc, Session } from '../session';
 
@@ -39,10 +41,10 @@ export function VideoView(props: { session: Session; doc: Doc; player: Player })
   return (
     <p className="no-picture" role="status">
       {copy === 'failed'
-        ? 'The picture cannot be shown here. Cleaning and exporting still work.'
-        : `Preparing the picture${progress === null ? '' : `, ${Math.floor(progress * 100)}%`}`}
+        ? t('The picture cannot be shown here. Cleaning and exporting still work.')
+        : join(t('Preparing the picture'), progress !== null && percent(progress))}
       {copy === 'making' && (
-        <small>This format cannot be played directly. The export uses your original.</small>
+        <small>{t('This format cannot be played directly. The export uses your original.')}</small>
       )}
     </p>
   );

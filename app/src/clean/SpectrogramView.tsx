@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { clock, ticks } from '../format';
+import { t } from '../i18n';
 import { onFrames, useHeard, useSize, useTime } from '../hooks';
 import type { Player } from '../player';
 import type { Doc } from '../session';
@@ -83,9 +84,13 @@ export function SpectrogramView(props: {
           <canvas
             ref={canvas}
             role="img"
-            aria-label={`Frequencies over time in the ${heard === 'result' ? 'cleaned up' : 'original'} audio`}
+            aria-label={
+              heard === 'result'
+                ? t('Frequencies over time in the cleaned-up audio')
+                : t('Frequencies over time in the original audio')
+            }
           />
-          {!sides.original && !sides.result && !doc.failure && <p>Reading the audio</p>}
+          {!sides.original && !sides.result && !doc.failure && <p>{t('Reading the audio')}</p>}
           <div ref={head} className="head" />
         </div>
         {ticks(from, to, width)

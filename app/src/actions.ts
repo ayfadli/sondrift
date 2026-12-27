@@ -1,6 +1,7 @@
 /** Everything that has a shortcut or a place in the menu bar, and which keys lead to it. */
 
 import type { MenuSection } from './api';
+import { later, locale, t } from './i18n';
 import type { Player } from './player';
 import { canClean, canExport, type Session, type State } from './session';
 import { doesNothing } from './settings';
@@ -9,6 +10,7 @@ type Group = 'File' | 'Edit' | 'Sound' | 'Listen' | 'View';
 
 interface Action {
   id: string;
+  /** In English, to be translated where it is shown. */
   label: string;
   group: Group;
   /** For example "Mod+Shift+S". Mod is Cmd on a Mac and Ctrl elsewhere. */
@@ -42,39 +44,39 @@ const canStep = (by: number) => (state: State) => {
 const always = () => true;
 
 const list = [
-  { id: 'new', label: 'New project', group: 'File', keys: 'Mod+N', can: always, run: (s) => void s.newProject() },
-  { id: 'open', label: 'Open project…', group: 'File', keys: 'Mod+O', can: always, run: (s) => void s.openProject() },
-  { id: 'save', label: 'Save project', group: 'File', keys: 'Mod+S', can: (s) => s.project.changed, run: (s) => void s.save() },
-  { id: 'save-as', label: 'Save project as…', group: 'File', keys: 'Mod+Shift+S', can: always, run: (s) => void s.saveAs() },
-  { id: 'import', label: 'Import files…', group: 'File', keys: 'Mod+I', can: always, run: (s) => void s.pick() },
+  { id: 'new', label: later('New project'), group: 'File', keys: 'Mod+N', can: always, run: (s) => void s.newProject() },
+  { id: 'open', label: later('Open project…'), group: 'File', keys: 'Mod+O', can: always, run: (s) => void s.openProject() },
+  { id: 'save', label: later('Save project'), group: 'File', keys: 'Mod+S', can: (s) => s.project.changed, run: (s) => void s.save() },
+  { id: 'save-as', label: later('Save project as…'), group: 'File', keys: 'Mod+Shift+S', can: always, run: (s) => void s.saveAs() },
+  { id: 'import', label: later('Import files…'), group: 'File', keys: 'Mod+I', can: always, run: (s) => void s.pick() },
   {
-    id: 'export', label: 'Export…', group: 'File', keys: 'Mod+E',
+    id: 'export', label: later('Export…'), group: 'File', keys: 'Mod+E',
     can: (s) => { const doc = selected(s); return doc !== undefined && !doc.busy && canExport(doc); },
     run: withFile((s, id) => void s.export(id, true)),
   },
-  { id: 'undo', label: 'Undo', group: 'Edit', keys: 'Mod+Z', can: (s) => s.undo !== null, run: (s) => s.undo() },
-  { id: 'redo', label: 'Redo', group: 'Edit', keys: 'Mod+Shift+Z', can: (s) => s.redo !== null, run: (s) => s.redo() },
+  { id: 'undo', label: later('Undo'), group: 'Edit', keys: 'Mod+Z', can: (s) => s.undo !== null, run: (s) => s.undo() },
+  { id: 'redo', label: later('Redo'), group: 'Edit', keys: 'Mod+Shift+Z', can: (s) => s.redo !== null, run: (s) => s.redo() },
   {
-    id: 'try', label: 'Try a section', group: 'Sound', keys: 'T',
+    id: 'try', label: later('Try a section'), group: 'Sound', keys: 'T',
     can: (s) => { const doc = selected(s); return Boolean(doc?.original) && !doc?.busy && !doesNothing(doc!.choice); },
     run: withFile((s, id, player) => void s.attempt(id, player.time)),
   },
   {
-    id: 'clean', label: 'Clean up', group: 'Sound', keys: 'Mod+Enter',
+    id: 'clean', label: later('Clean up'), group: 'Sound', keys: 'Mod+Enter',
     can: (s) => { const doc = selected(s); return doc !== undefined && !doc.busy && canClean(doc); },
     run: withFile((s, id) => void s.clean(id)),
   },
-  { id: 'play', label: 'Play or pause', group: 'Listen', keys: 'Space', can: listening, run: (_, p) => p.toggle() },
-  { id: 'compare', label: 'Switch between original and result', group: 'Listen', keys: 'C', can: listening, run: (_, p) => p.listenTo(p.heard === 'original' ? 'result' : 'original') },
-  { id: 'start', label: 'Back to the start', group: 'Listen', keys: 'Home', can: listening, run: (_, p) => p.seek(0) },
-  { id: 'back', label: 'Back 5 seconds', group: 'Listen', keys: 'ArrowLeft', can: listening, run: (_, p) => p.seek(p.time - 5) },
-  { id: 'forward', label: 'Forward 5 seconds', group: 'Listen', keys: 'ArrowRight', can: listening, run: (_, p) => p.seek(p.time + 5) },
-  { id: 'previous', label: 'Previous file', group: 'Listen', keys: 'ArrowUp', can: canStep(-1), run: step(-1) },
-  { id: 'next', label: 'Next file', group: 'Listen', keys: 'ArrowDown', can: canStep(1), run: step(1) },
-  { id: 'files', label: 'Files', group: 'View', keys: 'Mod+1', can: always, run: (s) => s.show('files') },
-  { id: 'clean-view', label: 'Clean up', group: 'View', keys: 'Mod+2', can: always, run: (s) => s.show('clean') },
-  { id: 'settings', label: 'Settings', group: 'View', keys: 'Mod+,', can: always, run: (s) => s.show('settings') },
-  { id: 'about', label: 'About Sondrift', group: 'View', keys: '', can: always, run: (s) => s.show('about') },
+  { id: 'play', label: later('Play or pause'), group: 'Listen', keys: 'Space', can: listening, run: (_, p) => p.toggle() },
+  { id: 'compare', label: later('Switch between original and result'), group: 'Listen', keys: 'C', can: listening, run: (_, p) => p.listenTo(p.heard === 'original' ? 'result' : 'original') },
+  { id: 'start', label: later('Back to the start'), group: 'Listen', keys: 'Home', can: listening, run: (_, p) => p.seek(0) },
+  { id: 'back', label: later('Back 5 seconds'), group: 'Listen', keys: 'ArrowLeft', can: listening, run: (_, p) => p.seek(p.time - 5) },
+  { id: 'forward', label: later('Forward 5 seconds'), group: 'Listen', keys: 'ArrowRight', can: listening, run: (_, p) => p.seek(p.time + 5) },
+  { id: 'previous', label: later('Previous file'), group: 'Listen', keys: 'ArrowUp', can: canStep(-1), run: step(-1) },
+  { id: 'next', label: later('Next file'), group: 'Listen', keys: 'ArrowDown', can: canStep(1), run: step(1) },
+  { id: 'files', label: later('Files'), group: 'View', keys: 'Mod+1', can: always, run: (s) => s.show('files') },
+  { id: 'clean-view', label: later('Clean up'), group: 'View', keys: 'Mod+2', can: always, run: (s) => s.show('clean') },
+  { id: 'settings', label: later('Settings'), group: 'View', keys: 'Mod+,', can: always, run: (s) => s.show('settings') },
+  { id: 'about', label: later('About Sondrift'), group: 'View', keys: '', can: always, run: (s) => s.show('about') },
 ] as const satisfies Action[];
 
 export type ActionId = (typeof list)[number]['id'];
@@ -89,18 +91,18 @@ export function keysOf(id: ActionId, own: Shortcuts): string {
 
 /** Keys that belong to the system or to text fields, on one system or the other. */
 const TAKEN: Record<string, string> = {
-  'Mod+Q': 'Quit',
-  'Mod+W': 'Close the window',
-  'Mod+H': 'Hide',
-  'Mod+M': 'Minimize',
-  'Mod+C': 'Copy',
-  'Mod+V': 'Paste',
-  'Mod+X': 'Cut',
-  'Mod+A': 'Select all',
-  Tab: 'moving between controls',
-  'Shift+Tab': 'moving between controls',
-  Enter: 'pressing the selected button',
-  Escape: 'closing dialogs',
+  'Mod+Q': later('Quit'),
+  'Mod+W': later('Close the window'),
+  'Mod+H': later('Hide'),
+  'Mod+M': later('Minimize'),
+  'Mod+C': later('Copy'),
+  'Mod+V': later('Paste'),
+  'Mod+X': later('Cut'),
+  'Mod+A': later('Select all'),
+  Tab: later('moving between controls'),
+  'Shift+Tab': later('moving between controls'),
+  Enter: later('pressing the selected button'),
+  Escape: later('closing dialogs'),
 };
 
 /** What already uses these keys: another action, the system, or nothing. */
@@ -173,24 +175,27 @@ const inMenu = (keys: string) => keys.startsWith('Mod+') && keys !== 'Mod++';
 
 export function menu(state: State): MenuSection[] {
   const own = state.preferences.shortcuts;
-  const item = (id: ActionId, name?: string) => {
+  const item = (id: ActionId, name: string | null = null) => {
     const { label, can } = ACTIONS.find((a) => a.id === id)!;
     const keys = keysOf(id, own);
     return {
       action: id,
-      label: name ?? label,
+      label: name ?? t(label),
       keys: inMenu(keys) ? keys.replace('Mod', 'CmdOrCtrl') : null,
       enabled: can(state),
     };
   };
-  const named = (verb: string, what: string | null) =>
-    what ? `${verb} ${what[0]!.toLowerCase()}${what.slice(1)}` : verb;
+  // Only English fits the change into the sentence like this.
+  const small = (what: string) =>
+    locale().startsWith('en') ? `${what[0]!.toLowerCase()}${what.slice(1)}` : what;
+  const undo = state.undo && t('Undo {change}', { change: small(state.undo) });
+  const redo = state.redo && t('Redo {change}', { change: small(state.redo) });
   return [
-    { title: 'Sondrift', groups: [[item('about')], [item('settings', 'Settings…')]] },
-    { title: 'File', groups: [['new', 'open'], ['save', 'save-as'], ['import', 'export']].map((g) => g.map((id) => item(id as ActionId))) },
-    { title: 'Edit', groups: [[item('undo', named('Undo', state.undo)), item('redo', named('Redo', state.redo))]] },
-    { title: 'Sound', groups: [[item('try'), item('clean')], [item('play'), item('compare')], [item('start'), item('back'), item('forward')], [item('previous'), item('next')]] },
-    { title: 'View', groups: [[item('files'), item('clean-view')]] },
+    { id: 'app', title: 'Sondrift', groups: [[item('about')], [item('settings', t('Settings…'))]] },
+    { id: 'file', title: t('File'), groups: [['new', 'open'], ['save', 'save-as'], ['import', 'export']].map((g) => g.map((id) => item(id as ActionId))) },
+    { id: 'edit', title: t('Edit'), groups: [[item('undo', undo), item('redo', redo)]] },
+    { id: 'sound', title: t('Sound'), groups: [[item('try'), item('clean')], [item('play'), item('compare')], [item('start'), item('back'), item('forward')], [item('previous'), item('next')]] },
+    { id: 'view', title: t('View'), groups: [[item('files'), item('clean-view')]] },
   ];
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Filmstrip } from '../components/Filmstrip';
 import { Wave } from '../components/Wave';
 import { clock, ticks } from '../format';
+import { t } from '../i18n';
 import { onFrames, useHeard, usePlaying, useSize, useTime } from '../hooks';
 import type { Player } from '../player';
 import type { Preferences } from '../preferences';
@@ -48,16 +49,16 @@ export function Timeline(props: {
   );
 
   return (
-    <section className="timeline" aria-label="Timeline">
+    <section className="timeline" aria-label={t('Timeline')}>
       <div className="transport">
-        <button className="round" aria-label="Back to start" onClick={() => player.seek(0)}>
+        <button className="round" aria-label={t('Back to the start')} onClick={() => player.seek(0)}>
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
             <path d="M5 5h2.4v14H5zM20 5v14L9 12z" />
           </svg>
         </button>
         <button
           className="round play"
-          aria-label={playing ? 'Pause' : 'Play'}
+          aria-label={playing ? t('Pause') : t('Play')}
           disabled={!original && !result}
           onClick={() => player.toggle()}
         >
@@ -66,7 +67,7 @@ export function Timeline(props: {
           </svg>
         </button>
         <span className="clock">{clock(time)}</span>
-        <span className="total">of {clock(duration)}</span>
+        <span className="total">{t('of {time}', { time: clock(duration) })}</span>
         <span className="space" />
         {original && result && (
           <>
@@ -76,16 +77,16 @@ export function Timeline(props: {
                 checked={props.sameVolume}
                 onChange={(e) => props.onSameVolume(e.target.checked)}
               />
-              Compare at the same volume
+              {t('Compare at the same volume')}
             </label>
-            <div className="versions" role="group" aria-label="Listen to">
+            <div className="versions" role="group" aria-label={t('Listen to')}>
               {(['original', 'result'] as const).map((side) => (
                 <button
                   key={side}
                   aria-pressed={heard === side}
                   onClick={() => player.listenTo(side)}
                 >
-                  {side === 'original' ? 'Original' : tried ? 'Section' : 'Cleaned up'}
+                  {side === 'original' ? t('Original') : tried ? t('Section') : t('Cleaned up')}
                 </button>
               ))}
             </div>
@@ -93,7 +94,7 @@ export function Timeline(props: {
         )}
         {video && (
           <button className="quiet" onClick={() => props.onBare(!props.bare)}>
-            {props.bare ? 'Show panels' : 'Hide panels'}
+            {props.bare ? t('Show panels') : t('Hide panels')}
           </button>
         )}
       </div>
@@ -124,7 +125,7 @@ export function Timeline(props: {
         <input
           type="range"
           className="position"
-          aria-label="Position in the recording"
+          aria-label={t('Position in the recording')}
           aria-valuetext={clock(time)}
           min="0"
           max={duration || 1}

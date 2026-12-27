@@ -6,7 +6,7 @@ use sondrift_core::Tools;
 #[derive(Serialize)]
 pub struct About {
     version: &'static str,
-    /// The commit it was built from, with a mark if files had been changed since.
+    /// The commit it was built from, with a plus if files had been changed since.
     commit: Option<&'static str>,
     /// Date of that commit.
     committed: Option<&'static str>,

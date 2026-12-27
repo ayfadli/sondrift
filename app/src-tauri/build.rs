@@ -11,7 +11,7 @@ fn main() {
     let commit = output("git", &["rev-parse", "--short=10", "HEAD"]).map(|commit| {
         let changed = output("git", &["status", "--porcelain", "--untracked-files=no"]);
         match changed.is_some_and(|c| !c.is_empty()) {
-            true => format!("{commit}, with changes"),
+            true => format!("{commit}+"),
             false => commit,
         }
     });

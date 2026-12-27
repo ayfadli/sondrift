@@ -1,6 +1,7 @@
 /** The commands of the Rust side, see `src-tauri/src/commands.rs`. */
 
 import { Channel, convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { later } from './i18n';
 import type { Preferences } from './preferences';
 import type { Choice, Settings } from './settings';
 
@@ -99,7 +100,8 @@ export interface Startup {
   /** Why the app cannot work at all, if so. */
   problem: string | null;
   /** What went differently from the settings while starting. */
-  notices: string[];
+  /** What happened, and why. */
+  notices: [text: string, reason: Failure][];
   /** Whether the introduction was never finished or skipped on this computer. */
   introduce: boolean;
   preferences: Preferences;
@@ -152,6 +154,8 @@ export interface MenuItem {
   enabled: boolean;
 }
 export interface MenuSection {
+  /** Two of them get items of the system. */
+  id: 'app' | 'file' | 'edit' | 'sound' | 'view';
   title: string;
   groups: MenuItem[][];
 }
@@ -232,6 +236,7 @@ export const api = {
   history: () => invoke<HistoryEvent[]>('history'),
   clearHistory: () => invoke<void>('clear_history'),
   about: () => invoke<About>('about'),
+  setWords: (words: Record<string, string>) => invoke<void>('set_words', { words }),
   setMenu: (sections: MenuSection[]) => invoke<void>('set_menu', { sections }),
 
   reveal: (path: string) => invoke<void>('reveal', { path }),
@@ -254,7 +259,7 @@ export function failure(error: unknown): Failure {
   }
   return {
     kind: 'other',
-    message: 'Something went wrong in the app.',
+    message: later('Something went wrong in the app.'),
     advice: null,
     detail: String(error),
   };

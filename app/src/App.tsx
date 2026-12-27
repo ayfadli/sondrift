@@ -11,7 +11,9 @@ import { Dialog, Notices } from './components/Status';
 import { FilesView } from './files/FilesView';
 import { BROWSING, type Browsing } from './files/list';
 import { onFrames, useDrop } from './hooks';
+import { speak, t, useLanguage } from './i18n';
 import { Introduction } from './introduction/Introduction';
+import { tellWords } from './messages';
 import { Player } from './player';
 import type { Session, State } from './session';
 import { SettingsView } from './settings/SettingsView';
@@ -20,8 +22,17 @@ import { SettingsView } from './settings/SettingsView';
 export function Root(props: { session: Session; webview: Webview; introduce: boolean }) {
   const { session, webview } = props;
   const [introducing, setIntroducing] = useState(props.introduce);
-  const { appearance } = useSyncExternalStore(session.subscribe, session.get).preferences;
+  const { appearance, general } = useSyncExternalStore(session.subscribe, session.get).preferences;
   useLayoutEffect(() => show(appearance, introducing), [appearance, introducing]);
+
+  const language = useLanguage();
+  useEffect(() => session.named(), [session, language]);
+  useEffect(() => {
+    const follow = () => void speak(general.language, tellWords);
+    follow();
+    window.addEventListener('languagechange', follow);
+    return () => window.removeEventListener('languagechange', follow);
+  }, [general.language]);
 
   useEffect(() => {
     const look = () => void session.look();
@@ -136,12 +147,12 @@ function App(props: { session: Session; webview: Webview; onReplay: () => void }
       )}
       {state.opening && state.opening.total > 1 && (
         <p className="opening-files" role="status">
-          Opening {state.opening.done + 1} of {state.opening.total} files
+          {t('Opening {n} of {total} files', { n: state.opening.done + 1, total: state.opening.total })}
         </p>
       )}
       <Notices session={session} notices={state.notices} />
       {state.question && <Dialog session={session} question={state.question} />}
-      {dropping && <div className="drop">Drop to add to the project</div>}
+      {dropping && <div className="drop">{t('Drop to add to the project')}</div>}
     </div>
   );
 }
@@ -150,17 +161,18 @@ function NothingToClean({ session }: { session: Session }) {
   return (
     <div className="bare">
       <section>
-        <h2>There is nothing to clean up yet.</h2>
+        <h2>{t('There is nothing to clean up yet.')}</h2>
         <p>
-          Import a recording or a video. You can then listen to it, take out noise, and compare the
-          result with the original.
+          {t(
+            'Import a recording or a video. You can then listen to it, take out noise, and compare the result with the original.',
+          )}
         </p>
         <div>
           <button className="main" onClick={() => void session.pick()}>
-            Import files…
+            {t('Import files…')}
           </button>
           <button className="quiet" onClick={() => session.show('files')}>
-            Go to Files
+            {t('Go to Files')}
           </button>
         </div>
       </section>

@@ -26,6 +26,7 @@ use crate::project::{self, Draft, Media};
 use crate::records::{Action, Event, Recent};
 use crate::results::Usage;
 use crate::store;
+use crate::words::say;
 use crate::workspace::{Exported, Opened, Sound, Version, Workspace};
 
 type Shared<'a> = State<'a, Arc<Workspace>>;
@@ -73,7 +74,8 @@ fn sender(channel: Channel<Progress>) -> impl FnMut(Progress) {
 pub struct Beginning {
     /// Why the app cannot work at all.
     pub problem: Option<String>,
-    pub notices: Vec<String>,
+    /// What happened, and why.
+    pub notices: Vec<(String, Failure)>,
 }
 
 /// Files that the system asked the app to open before the page was there.
@@ -84,7 +86,7 @@ pub struct Waiting(pub Mutex<Vec<PathBuf>>);
 #[derive(Serialize)]
 pub struct Startup {
     problem: Option<String>,
-    notices: Vec<String>,
+    notices: Vec<(String, Failure)>,
     /// Whether the introduction was never finished or skipped on this computer.
     introduce: bool,
     preferences: Preferences,
@@ -213,7 +215,7 @@ pub fn restart(app: AppHandle) {
 
 async fn pick<T: Send + 'static>(
     app: &AppHandle,
-    title: &str,
+    title: String,
     ask: impl FnOnce(FileDialogBuilder<tauri::Wry>) -> T + Send + 'static,
 ) -> Answer<T> {
     let dialog = app.dialog().file().set_title(title);
@@ -226,7 +228,7 @@ fn path(picked: Option<tauri_plugin_dialog::FilePath>) -> Option<PathBuf> {
 
 #[tauri::command]
 pub async fn pick_files(app: AppHandle) -> Answer<Vec<PathBuf>> {
-    pick(&app, "Import recordings or videos", |dialog| {
+    pick(&app, say(&app, "Import recordings or videos"), |dialog| {
         let picked = dialog.blocking_pick_files().unwrap_or_default();
         picked.into_iter().filter_map(|p| path(Some(p))).collect()
     })
@@ -236,7 +238,8 @@ pub async fn pick_files(app: AppHandle) -> Answer<Vec<PathBuf>> {
 /// Looks for a file that was moved or renamed.
 #[tauri::command]
 pub async fn pick_file(app: AppHandle, name: String, folder: PathBuf) -> Answer<Option<PathBuf>> {
-    pick(&app, &format!("Where is {name}?"), move |dialog| {
+    let title = say(&app, "Where is {name}?").replace("{name}", &name);
+    pick(&app, title, move |dialog| {
         let near = folder.ancestors().find(|f| f.is_dir());
         path(match near {
             Some(near) => dialog.set_directory(near).blocking_pick_file(),
@@ -248,7 +251,7 @@ pub async fn pick_file(app: AppHandle, name: String, folder: PathBuf) -> Answer<
 
 #[tauri::command]
 pub async fn pick_folder(app: AppHandle, title: String) -> Answer<Option<PathBuf>> {
-    pick(&app, &title, |d| path(d.blocking_pick_folder())).await
+    pick(&app, title, |d| path(d.blocking_pick_folder())).await
 }
 
 /// The folder for projects that is set, or the user's documents.
@@ -261,16 +264,13 @@ fn project_folder(app: &AppHandle) -> Option<PathBuf> {
 #[tauri::command]
 pub async fn pick_project(app: AppHandle) -> Answer<Option<PathBuf>> {
     let folder = project_folder(&app);
-    pick(&app, "Open a project", move |mut dialog| {
+    let kind = say(&app, "Sondrift project");
+    pick(&app, say(&app, "Open a project"), move |mut dialog| {
         if let Some(folder) = folder {
             dialog = dialog.set_directory(folder);
         }
         let kinds = [project::EXTENSION];
-        path(
-            dialog
-                .add_filter("Sondrift project", &kinds)
-                .blocking_pick_file(),
-        )
+        path(dialog.add_filter(kind, &kinds).blocking_pick_file())
     })
     .await
 }
@@ -278,12 +278,13 @@ pub async fn pick_project(app: AppHandle) -> Answer<Option<PathBuf>> {
 #[tauri::command]
 pub async fn pick_project_name(app: AppHandle, name: String) -> Answer<Option<PathBuf>> {
     let folder = project_folder(&app);
-    pick(&app, "Save the project", move |mut dialog| {
+    let kind = say(&app, "Sondrift project");
+    pick(&app, say(&app, "Save the project"), move |mut dialog| {
         if let Some(folder) = folder {
             dialog = dialog.set_directory(folder);
         }
         let kinds = [project::EXTENSION];
-        let dialog = dialog.add_filter("Sondrift project", &kinds);
+        let dialog = dialog.add_filter(kind, &kinds);
         let mut chosen = path(dialog.set_file_name(name).blocking_save_file())?;
         if chosen.extension().is_none_or(|e| e != project::EXTENSION) {
             let mut name = chosen.file_name()?.to_owned();
@@ -606,7 +607,7 @@ async fn ask_for_output(
             .map(|f| f.to_string())
             .filter(|f| *f != extension),
     );
-    let picked = pick(app, "Export", move |dialog| {
+    let picked = pick(app, say(app, "Export"), move |dialog| {
         let dialog = if folder.is_dir() {
             dialog.set_directory(folder)
         } else {

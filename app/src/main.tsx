@@ -7,6 +7,8 @@ import { api, failure } from './api';
 import { Root } from './App';
 import { show } from './appearance';
 import { Crash } from './components/Crash';
+import { speak, t } from './i18n';
+import { said, tellWords } from './messages';
 import { Session } from './session';
 
 const root = createRoot(document.getElementById('root')!);
@@ -14,8 +16,8 @@ const root = createRoot(document.getElementById('root')!);
 function refuse(problem: string): void {
   root.render(
     <div className="start" role="alert">
-      <h1>Sondrift cannot start</h1>
-      <p>{problem}</p>
+      <h1>{t('Sondrift cannot start')}</h1>
+      <p>{said(problem)}</p>
     </div>,
   );
 }
@@ -23,6 +25,7 @@ function refuse(problem: string): void {
 async function start(): Promise<void> {
   const startup = await api.startup();
   show(startup.preferences.appearance, startup.introduce);
+  await speak(startup.preferences.general.language, tellWords);
   if (startup.problem) return refuse(`${startup.problem}.`);
   const session = new Session(api, startup);
   root.render(
@@ -30,7 +33,7 @@ async function start(): Promise<void> {
       <Root session={session} webview={getCurrentWebview()} introduce={startup.introduce} />
     </Crash>,
   );
-  for (const notice of startup.notices) session.tell(notice);
+  for (const [text, reason] of startup.notices) session.tell(said(text), reason);
   await session.restore(startup.draft);
   await session.open(await api.launchFiles());
 }

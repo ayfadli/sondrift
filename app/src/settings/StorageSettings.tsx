@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, type Storage } from '../api';
-import { PickerSetting, Setting, type Option } from '../components/Controls';
+import { PickerSetting, Setting } from '../components/Controls';
 import { bytes } from '../format';
+import { join, plural, t } from '../i18n';
 import type { Session, State } from '../session';
 
-const KEEP: readonly Option<string>[] = [
-  ['0', 'Nothing'],
-  ['2', 'Up to 2 GB'],
-  ['5', 'Up to 5 GB'],
-  ['10', 'Up to 10 GB'],
-  ['20', 'Up to 20 GB'],
-];
+/** In gigabytes. */
+const KEEP = [0, 2, 5, 10, 20];
 
 /** What Sondrift takes up on the disk, as measured now. */
 export function StorageSettings({ session, state }: { session: Session; state: State }) {
@@ -19,7 +15,7 @@ export function StorageSettings({ session, state }: { session: Session; state: S
   /** The folder that was set when this page was opened. A new one counts after a restart. */
   const [scratch] = useState(processing.scratch);
   const measure = useCallback(
-    () => api.storage().then(setStorage, (e) => session.tell('The disk cannot be measured.', e)),
+    () => api.storage().then(setStorage, (e) => session.tell(t('The disk cannot be measured.'), e)),
     [session],
   );
   useEffect(() => void measure(), [measure, processing.keep]);
@@ -30,22 +26,22 @@ export function StorageSettings({ session, state }: { session: Session; state: S
   };
   const clear = async () => {
     const answer = await session.ask({
-      title: 'Delete the kept results?',
-      text: 'Files that were cleaned up have to be cleaned up again when you next open them. Originals, exports and projects are not touched.',
+      title: t('Delete the kept results?'),
+      text: t('Files that were cleaned up have to be cleaned up again when you next open them. Originals, exports and projects are not touched.'),
       answers: [
-        { value: 'delete', label: 'Delete' },
-        { value: 'cancel', label: 'Cancel' },
+        { value: 'delete', label: t('Delete') },
+        { value: 'cancel', label: t('Cancel') },
       ],
     });
     if (answer !== 'delete') return;
     try {
       setStorage(await api.clearResults());
     } catch (error) {
-      session.tell('The results were not deleted.', error);
+      session.tell(t('The results were not deleted.'), error);
     }
   };
   const choose = async () => {
-    const folder = await session.pickFolder('Folder for temporary files');
+    const folder = await session.pickFolder(t('Folder for temporary files'));
     if (folder) session.setPreferences('processing', { scratch: folder });
   };
   const restart = async () => {
@@ -54,7 +50,7 @@ export function StorageSettings({ session, state }: { session: Session; state: S
     await api.restart();
   };
 
-  if (!storage) return <p className="note">Measuring</p>;
+  if (!storage) return <p className="note">{t('Measuring')}</p>;
   const { results, records, free } = storage;
   const temporary = storage.session;
   const sum = temporary.bytes + results.bytes + records.bytes;
@@ -62,8 +58,11 @@ export function StorageSettings({ session, state }: { session: Session; state: S
   return (
     <>
       <p className="lead">
-        Sondrift takes up {bytes(sum)}.{free !== null && ` ${bytes(free)} are free on this disk.`} Your
-        originals, exports and projects are not part of this, and nothing here deletes them.
+        {t('Sondrift takes up {size}.', { size: bytes(sum) })}{' '}
+        {free !== null && t('{size} are free on this disk.', { size: bytes(free) })}{' '}
+        {t(
+          'Your originals, exports and projects are not part of this, and nothing here deletes them.',
+        )}
       </p>
       {sum > 0 && (
         <div className="shares" aria-hidden="true">
@@ -73,53 +72,54 @@ export function StorageSettings({ session, state }: { session: Session; state: S
         </div>
       )}
       <Setting
-        name="Audio of open files"
+        name={t('Audio of open files')}
         control={() => (
           <div className="folder">
             <p>{bytes(temporary.bytes)}</p>
             <button className="quiet" disabled={!temporary.bytes} onClick={() => void release()}>
-              Delete
+              {t('Delete')}
             </button>
           </div>
         )}
       >
-        About 1 GB for an hour of stereo. Deleted when you quit, and made again when it is needed.
+        {t('About 1 GB for an hour of stereo. Deleted when you quit, and made again when it is needed.')}
       </Setting>
       <Setting
-        name="Kept results"
+        name={t('Kept results')}
         control={() => (
           <div className="folder">
             <p>
-              {bytes(results.bytes)}
-              {results.files > 0 && `, ${results.files === 1 ? '1 file' : `${results.files} files`}`}
+              {join(
+                bytes(results.bytes),
+                results.files > 0 && plural(results.files, '{n} file', '{n} files'),
+              )}
             </p>
             <button className="quiet" disabled={!results.files} onClick={() => void clear()}>
-              Delete…
+              {t('Delete…')}
             </button>
           </div>
         )}
       >
-        Cleaned-up audio, so that a project is ready at once when you open it again.
+        {t('Cleaned-up audio, so that a project is ready at once when you open it again.')}
       </Setting>
       <PickerSetting
-        name="Keep results"
+        name={t('Keep results')}
         value={String(processing.keep)}
-        options={
-          KEEP.some(([v]) => v === String(processing.keep))
-            ? KEEP
-            : [...KEEP, [String(processing.keep), `Up to ${processing.keep} GB`]]
-        }
+        options={[...new Set([...KEEP, processing.keep])].map(
+          (size) =>
+            [String(size), size ? t('Up to {size}', { size: bytes(size * 1e9) }) : t('Nothing')] as const,
+        )}
         onChange={(value) => session.setPreferences('processing', { keep: Number(value) })}
       >
-        When the limit is reached, the results that were used longest ago are deleted first.
+        {t('When the limit is reached, the results that were used longest ago are deleted first.')}
       </PickerSetting>
-      <Setting name="Settings, project draft, history" control={() => <p>{bytes(records.bytes)}</p>}>
+      <Setting name={t('Settings, project draft, history')} control={() => <p>{bytes(records.bytes)}</p>}>
         <button className="link" onClick={() => session.reveal(storage.data)}>
           {storage.data}
         </button>
       </Setting>
       <Setting
-        name="Folder for temporary files"
+        name={t('Folder for temporary files')}
         control={() => (
           <div className="folder">
             {processing.scratch !== null && (
@@ -127,16 +127,16 @@ export function StorageSettings({ session, state }: { session: Session; state: S
                 className="link"
                 onClick={() => session.setPreferences('processing', { scratch: null })}
               >
-                Use the usual one
+                {t('Use the usual one')}
               </button>
             )}
             <button className="quiet" onClick={() => void choose()}>
-              Choose…
+              {t('Choose…')}
             </button>
           </div>
         )}
       >
-        Audio of open files and kept results, for example on a larger or faster drive. Now in{' '}
+        {t('Audio of open files and kept results, for example on a larger or faster drive. Now in:')}{' '}
         <button className="link" onClick={() => session.reveal(storage.root)}>
           {storage.root}
         </button>
@@ -144,11 +144,11 @@ export function StorageSettings({ session, state }: { session: Session; state: S
       {processing.scratch !== scratch && (
         <p className="restart" role="status">
           <span>
-            {processing.scratch ?? 'The usual folder'} is used from the next start on. Results that were
-            kept so far stay in the old folder.
+            {t('The new folder is used from the next start on.')}{' '}
+            {t('Results that were kept so far stay in the old one.')}
           </span>
           <button className="quiet" onClick={() => void restart()}>
-            Restart now
+            {t('Restart now')}
           </button>
         </p>
       )}

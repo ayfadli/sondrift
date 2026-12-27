@@ -5,6 +5,7 @@ import { Rail } from '../components/Rail';
 import { FailureText } from '../components/Status';
 import { status } from '../files/status';
 import { describe, folderOf } from '../format';
+import { t } from '../i18n';
 import { equalVolumes, type Player } from '../player';
 import { isCurrent, type Doc, type Session, type State } from '../session';
 import { CleanPanel } from './CleanPanel';
@@ -85,11 +86,13 @@ export function Workspace(props: { session: Session; state: State; doc: Doc; pla
           {doc.missing ? (
             <>
               <p>
-                It is no longer in {folderOf(doc.path)}. Connect the drive it is on, or show Sondrift
-                where it is now. Its settings are kept.
+                {t(
+                  'It is no longer in {folder}. Connect the drive it is on, or show Sondrift where it is now. Its settings are kept.',
+                  { folder: folderOf(doc.path) },
+                )}
               </p>
               <button className="main" onClick={() => void session.relink(doc.id)}>
-                Find file…
+                {t('Find file…')}
               </button>
             </>
           ) : (
@@ -137,13 +140,13 @@ function Title({ session, state, doc }: { session: Session; state: State; doc: D
       onChoose: () => session.select(d.id),
     })),
     'line',
-    { label: 'Import files…', onChoose: () => void session.pick() },
+    { label: t('Import files…'), onChoose: () => void session.pick() },
   ];
   return (
     <header className="title">
       <h1>
-        <Menu label={`${doc.name}, change file`} className="name" align="center" items={items}>
-          <span>{doc.name}</span>
+        <Menu label={t('{name}, change file', { name: doc.name })} className="name" align="center" items={items}>
+          <span dir="auto">{doc.name}</span>
           <Arrow />
         </Menu>
       </h1>

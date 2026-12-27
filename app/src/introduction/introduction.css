@@ -166,7 +166,7 @@
 .introduction > header span {
   color: var(--soft);
   font-size: 13px;
-  text-align: left;
+  text-align: start;
 }
 .introduction > header .link {
   justify-self: end;
@@ -217,6 +217,10 @@
 .first h1 {
   font-size: clamp(64px, 7.6vw, 136px);
 }
+/* These letters are as wide as they are high. */
+.first h1:lang(hi, ja) {
+  font-size: clamp(56px, 6.4vw, 116px);
+}
 .first h1 span {
   display: inline-block;
 }
@@ -245,7 +249,7 @@
   width: min(1080px, 100% - 64px);
   border-radius: 16px 16px 0 0;
   background: var(--timeline);
-  text-align: left;
+  text-align: start;
   transform: translateX(-50%);
   transition: transform var(--move);
 }
@@ -281,7 +285,7 @@
   white-space: nowrap;
 }
 .does strong {
-  margin-right: 10px;
+  margin-inline-end: 10px;
   color: var(--text);
   font-weight: 600;
 }
@@ -414,7 +418,7 @@
   z-index: 3;
 }
 .introduction .notices {
-  text-align: left;
+  text-align: start;
 }
 
 @media (max-height: 760px) {
@@ -463,4 +467,16 @@
 [data-motion='reduced'] .introduction * {
   animation: none !important;
   transition: none !important;
+}
+
+/* The three parts stand below the line they belong to in every language. */
+[dir='rtl'] .part dl,
+[dir='rtl'] .part dt {
+  direction: ltr;
+}
+[dir='rtl'] .part dl > div {
+  text-align: left;
+}
+[dir='rtl'] .part dd {
+  direction: rtl;
 }

@@ -1,11 +1,12 @@
+import { later, t } from '../i18n';
 import type { Session, View } from '../session';
 
 const ITEMS: { view: View; label: string; icon: React.ReactNode }[] = [
-  { view: 'files', label: 'Files', icon: <path d="M3.5 6.5h6l2 2.5h9v10h-17z" /> },
-  { view: 'clean', label: 'Clean up', icon: <path d="M3 12h2M8 7v10M12 4v16M16 8v8M20 11v2" /> },
+  { view: 'files', label: later('Files'), icon: <path d="M3.5 6.5h6l2 2.5h9v10h-17z" /> },
+  { view: 'clean', label: later('Clean up'), icon: <path d="M3 12h2M8 7v10M12 4v16M16 8v8M20 11v2" /> },
   {
     view: 'settings',
-    label: 'Settings',
+    label: later('Settings'),
     icon: (
       <>
         <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
@@ -16,7 +17,7 @@ const ITEMS: { view: View; label: string; icon: React.ReactNode }[] = [
   },
   {
     view: 'about',
-    label: 'About',
+    label: later('About'),
     icon: (
       <>
         <circle cx="12" cy="12" r="8.2" />
@@ -28,7 +29,7 @@ const ITEMS: { view: View; label: string; icon: React.ReactNode }[] = [
 
 export function Rail({ session, view }: { session: Session; view: View }) {
   return (
-    <nav className="rail" aria-label="Sections">
+    <nav className="rail" aria-label={t('Sections')}>
       {ITEMS.map((item) => (
         <button
           key={item.view}
@@ -38,7 +39,7 @@ export function Rail({ session, view }: { session: Session; view: View }) {
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
             {item.icon}
           </svg>
-          {item.label}
+          {t(item.label)}
         </button>
       ))}
     </nav>

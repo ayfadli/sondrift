@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, type About } from '../api';
+import { join, later, plural, t } from '../i18n';
 import type { Session } from '../session';
 
 interface Component {
@@ -17,11 +18,22 @@ interface Licenses {
 
 const SOURCE = 'https://github.com/ayfadli/sondrift';
 
+/** What `about.rs` says. */
+export const FOUND = [
+  later('Apple Silicon (arm64)'),
+  later('Intel or AMD (x64)'),
+  later('not redistributable (built with nonfree parts)'),
+  later('GPL 3.0 or later'),
+  later('GPL 2.0 or later'),
+  later('LGPL 3.0 or later'),
+  later('LGPL 2.1 or later'),
+];
+
 /** Set like the back of a record sleeve: who plays, on which instruments, and the small print. */
 export function AboutView({ session }: { session: Session }) {
   const [about, setAbout] = useState<About | null>(null);
   useEffect(() => {
-    api.about().then(setAbout, (e) => session.tell('The details of this build cannot be read.', e));
+    api.about().then(setAbout, (e) => session.tell(t('The details of this build cannot be read.'), e));
   }, [session]);
   const link = (url: string, text: string) => (
     <button className="link" onClick={() => session.browse(url)}>
@@ -34,49 +46,56 @@ export function AboutView({ session }: { session: Session }) {
         <h1>
           Sondr<i>i</i>ft
         </h1>
-        <p>Cleans up recordings and the sound of videos, entirely on your computer.</p>
+        <p>{t('Cleans up recordings and the sound of videos, entirely on your computer.')}</p>
       </header>
 
       {about && (
         <dl className="build">
-          <Fact name="Version">
-            {about.version}
-            {about.debug && ', test build'}
+          <Fact name={t('Version')}>
+            {join(about.version, about.debug && t('test build'))}
           </Fact>
           {about.commit && (
-            <Fact name="Built from">
-              {about.commit}
-              {about.committed && `, ${about.committed}`}
+            <Fact name={t('Built from')}>
+              {join(
+                about.commit.replace('+', ''),
+                about.commit.endsWith('+') && t('with changes'),
+                about.committed,
+              )}
             </Fact>
           )}
-          <Fact name="Running on">
-            {about.system}, {about.architecture}
+          <Fact name={t('Running on')}>
+            {join(about.system, t(about.architecture))}
           </Fact>
         </dl>
       )}
 
       <section className="players">
-        <h2>Made with</h2>
+        <h2>{t('Made with')}</h2>
         <ul>
           <Player name="DPDFNet-2" license="Apache 2.0">
-            The neural network that tells speech from noise. By Ceva.{' '}
-            {link('https://github.com/ceva-ip/DPDFNet', 'Source')}
+            {t('The neural network that tells speech from noise. By Ceva.')}{' '}
+            {link('https://github.com/ceva-ip/DPDFNet', t('Source'))}
           </Player>
-          <Player name={`FFmpeg ${about?.ffmpeg?.version ?? ''}`} license={about?.ffmpeg?.license ?? ''}>
-            Reads and writes the files, as a separate program
-            {about?.ffmpeg && ` in ${about.ffmpeg.path}`}. {link('https://ffmpeg.org', 'Website')}
+          <Player name={`FFmpeg ${about?.ffmpeg?.version ?? ''}`} license={t(about?.ffmpeg?.license ?? '')}>
+            {about?.ffmpeg
+              ? t('Reads and writes the files, as a separate program in {path}.', {
+                  path: about.ffmpeg.path,
+                })
+              : t('Reads and writes the files, as a separate program.')}{' '}
+            {link('https://ffmpeg.org', t('Website'))}
           </Player>
-          <Player name={`Tauri ${about?.tauri ?? ''}`} license="MIT or Apache 2.0">
-            The window and everything that connects it to the system.{' '}
-            {link('https://tauri.app', 'Website')}
+          <Player name={`Tauri ${about?.tauri ?? ''}`} license={t('MIT or Apache 2.0')}>
+            {t('The window and everything that connects it to the system.')}{' '}
+            {link('https://tauri.app', t('Website'))}
           </Player>
-          <Player name="Figtree and Newsreader" license="Open Font License 1.1">
-            The typefaces. Figtree is by Erik Kennedy, Newsreader by Production Type.
+          <Player name={t('Figtree and Newsreader')} license="Open Font License 1.1">
+            {t('The typefaces. Figtree is by Erik Kennedy, Newsreader by Production Type.')}
           </Player>
           <Player name="Noisy speech database" license="CC BY 4.0">
-            The sound wave in the introduction is one of its recordings, reduced to an outline, before and
-            after Sondrift. By Cassia Valentini-Botinhao, University of Edinburgh.{' '}
-            {link('https://doi.org/10.7488/ds/2117', 'Source')}
+            {t(
+              'The sound wave in the introduction is one of its recordings, reduced to an outline, before and after Sondrift. By Cassia Valentini-Botinhao, University of Edinburgh.',
+            )}{' '}
+            {link('https://doi.org/10.7488/ds/2117', t('Source'))}
           </Player>
         </ul>
       </section>
@@ -85,19 +104,21 @@ export function AboutView({ session }: { session: Session }) {
 
       <footer>
         <p>
-          The source code of Sondrift is public, but it has no license yet. Until it has one, others may
-          read it, but not use it in their own work.
+          {t(
+            'The source code of Sondrift is public, but it has no license yet. Until it has one, others may read it, but not use it in their own work.',
+          )}
         </p>
         <p>
-          {link(SOURCE, 'Source code on GitHub')}
-          {link(`${SOURCE}#readme`, 'Documentation')}
-          {link(`${SOURCE}/issues`, 'Report a problem')}
+          {link(SOURCE, t('Source code on GitHub'))}
+          {link(`${SOURCE}#readme`, t('Documentation'))}
+          {link(`${SOURCE}/issues`, t('Report a problem'))}
         </p>
         {about && (
           <p className="note">
-            {[about.rust && `Rust ${about.rust}`, about.web_view && `Web view ${about.web_view}`]
-              .filter(Boolean)
-              .join(', ')}
+            {join(
+              about.rust && `Rust ${about.rust}`,
+              about.web_view && t('Web view {version}', { version: about.web_view }),
+            )}
           </p>
         )}
       </footer>
@@ -131,19 +152,19 @@ function Components({ session }: { session: Session }) {
   const load = () =>
     import('./licenses.json').then(
       (file) => setLicenses(file.default as Licenses),
-      (e) => session.tell('The list of licenses cannot be read.', e),
+      (e) => session.tell(t('The list of licenses cannot be read.'), e),
     );
   if (!licenses) {
     return (
       <button className="quiet" onClick={() => void load()}>
-        Show all libraries and their licenses
+        {t('Show all libraries and their licenses')}
       </button>
     );
   }
   const all = [...licenses.page, ...licenses.rust];
   return (
     <section className="components">
-      <h2>{all.length} libraries</h2>
+      <h2>{plural(all.length, '{n} library', '{n} libraries')}</h2>
       <ul>
         {all.map((c) => {
           const key = `${c.name} ${c.version}`;
@@ -163,7 +184,7 @@ function Components({ session }: { session: Session }) {
                   {c.texts.length ? (
                     c.texts.map((n) => <pre key={n}>{licenses.texts[n]}</pre>)
                   ) : (
-                    <p className="note">It comes without a text of its own, only with this name.</p>
+                    <p className="note">{t('It comes without a text of its own, only with this name.')}</p>
                   )}
                 </div>
               )}

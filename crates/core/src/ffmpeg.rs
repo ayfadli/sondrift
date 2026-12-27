@@ -9,7 +9,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStderr, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread::JoinHandle;
 
 use crate::{Error, Result};
@@ -32,21 +32,112 @@ impl CancelToken {
     }
 }
 
-/// Locations of the FFmpeg programs.
+/// Counts the processor cores in use, over all jobs together.
+#[derive(Debug)]
+struct Cores {
+    /// Cores that may be used, and cores in use.
+    state: Mutex<(usize, usize)>,
+    freed: Condvar,
+}
+
+/// Holds one core until it is dropped.
+pub(crate) struct Core<'a>(&'a Cores);
+
+impl Drop for Core<'_> {
+    fn drop(&mut self) {
+        let mut state = self.0.state.lock().unwrap_or_else(PoisonError::into_inner);
+        state.1 -= 1;
+        drop(state);
+        self.0.freed.notify_one();
+    }
+}
+
+/// The FFmpeg programs, and what may be used of this computer. Copies share the limit on cores.
 #[derive(Debug, Clone)]
 pub struct Tools {
     ffmpeg: PathBuf,
     ffprobe: PathBuf,
+    scratch: PathBuf,
+    cores: Arc<Cores>,
 }
 
 impl Tools {
     /// Looks at the environment variable first, then next to the running program (where a packaged
-    /// app keeps its copy), then on `PATH`.
+    /// app keeps its copy), then on `PATH`, then where Homebrew installs, because apps opened from
+    /// Finder get a `PATH` without it.
     pub fn locate() -> Result<Self> {
         Ok(Self {
             ffmpeg: locate("ffmpeg", "SONDRIFT_FFMPEG")?,
             ffprobe: locate("ffprobe", "SONDRIFT_FFPROBE")?,
+            scratch: std::env::temp_dir(),
+            cores: Arc::new(Cores {
+                state: Mutex::new((all_cores(), 0)),
+                freed: Condvar::new(),
+            }),
         })
+    }
+
+    /// Puts temporary files into this folder.
+    pub fn with_scratch(mut self, folder: &Path) -> Self {
+        self.scratch = folder.to_owned();
+        self
+    }
+
+    pub(crate) fn scratch(&self) -> &Path {
+        &self.scratch
+    }
+
+    /// Limits all jobs together to this many cores, also those that are running.
+    pub fn limit_cores(&self, count: usize) {
+        self.state().0 = count.max(1);
+        self.cores.freed.notify_all();
+    }
+
+    fn state(&self) -> std::sync::MutexGuard<'_, (usize, usize)> {
+        self.cores
+            .state
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Waits for a free core.
+    pub(crate) fn core(&self) -> Core<'_> {
+        let mut state = self.state();
+        while state.1 >= state.0 {
+            let waited = self.cores.freed.wait(state);
+            state = waited.unwrap_or_else(PoisonError::into_inner);
+        }
+        state.1 += 1;
+        Core(&self.cores)
+    }
+
+    /// First line and configuration of `ffmpeg -version`.
+    pub fn version(&self) -> Result<(String, String)> {
+        let output = quiet(&self.ffmpeg).arg("-version").output()?;
+        let text = String::from_utf8_lossy(&output.stdout);
+        let line = |start: &str| {
+            let found = text.lines().find_map(|l| l.strip_prefix(start));
+            found.unwrap_or_default().trim().to_owned()
+        };
+        let version = line("ffmpeg version ");
+        let version = version.split(' ').next().unwrap_or_default().to_owned();
+        Ok((version, line("configuration:")))
+    }
+
+    /// Whether this FFmpeg can write a format, for example `libmp3lame`.
+    pub fn has_encoder(&self, name: &str) -> bool {
+        let output = quiet(&self.ffmpeg)
+            .args(["-hide_banner", "-encoders"])
+            .output();
+        output.is_ok_and(|o| {
+            let text = String::from_utf8_lossy(&o.stdout);
+            text.lines()
+                .any(|l| l.split_whitespace().nth(1) == Some(name))
+        })
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.ffmpeg
     }
 
     pub(crate) fn ffmpeg(&self) -> Command {
@@ -60,6 +151,11 @@ impl Tools {
         command.args(["-hide_banner", "-v", "error"]);
         command
     }
+}
+
+/// Cores of this computer.
+pub fn all_cores() -> usize {
+    std::thread::available_parallelism().map_or(1, |n| n.get())
 }
 
 fn quiet(program: &Path) -> Command {
@@ -86,9 +182,15 @@ fn locate(name: &'static str, variable: &'static str) -> Result<PathBuf> {
         .ok()
         .and_then(|p| Some(p.parent()?.to_path_buf()));
     let on_path = std::env::var_os("PATH").unwrap_or_default();
+    let homebrew: &[&str] = if cfg!(target_os = "macos") {
+        &["/opt/homebrew/bin", "/usr/local/bin"]
+    } else {
+        &[]
+    };
     beside
         .into_iter()
         .chain(std::env::split_paths(&on_path))
+        .chain(homebrew.iter().map(PathBuf::from))
         .map(|dir| dir.join(&file))
         .find(|path| path.is_file())
         .ok_or(Error::MissingTool(name, variable))

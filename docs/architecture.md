@@ -16,17 +16,43 @@ desktop app (Tauri 2 + React)      command-line tool
 
 - **`crates/core`** knows nothing about any interface. It has no global state and reports progress through a callback.
 - **`crates/cli`** is a thin front end. It exists so the engine can be tested without a window.
-- The desktop app will be a third crate that calls the same functions. It does not exist yet.
+- **`app/src-tauri`** is the desktop app's Rust side. `workspace.rs` holds the open files and running jobs, `data.rs` everything
+  that is stored between launches. Neither knows about windows, so both are tested without one. `commands.rs` and `main.rs`
+  only connect them to the page.
+- **`app/src`** is the page. It never sees file contents and never chooses an output path: it names files by number, and may
+  only read files that were opened or made in this session.
 
 One file goes through four steps:
 
 1. FFmpeg decodes the chosen track to 48 kHz float samples, one second at a time.
 2. Each channel is high-passed and enhanced in Rust. The result goes to an unnamed temporary file.
+   Clarity (a wide lift around the consonants), evening out and mixing to mono happen here too.
 3. FFmpeg applies one gain, a true peak limiter if needed, and encodes.
 4. The result is decoded again and checked: length, channels, sample rate, loudness, true peak. It gets its
    final name only after passing.
 
-Video will reuse steps 1 and 2 unchanged. Step 3 will write a track that is muxed with a copy of the original video stream.
+## Video
+
+A video goes through the same four steps, then two more:
+
+5. The new audio is compressed (AAC, 160 kb/s per channel) and written together with *copies* of the picture, the
+   other audio tracks, subtitles and chapters. Nothing else is encoded again.
+6. The new file is compared with the source. Every copied packet must be there, unchanged, and at its old time to within
+   2 ms. The new audio is decoded and must match the cleaned audio at the place where the old audio was, to within 3 ms.
+   If anything differs, there is no output file.
+
+What made this necessary:
+
+- **Gaps.** FFmpeg closes gaps in an audio track when it decodes one, so everything after a gap would be early. We fill them.
+- **Late starts.** Audio often starts later than the picture, and files often do not start at zero.
+- **Peaks.** AAC can raise peaks above the ceiling. The audio is compressed once on its own first, and limited lower if needed.
+
+Tests make videos with a flash and a beep at the same instant and find both again in the exported file. They cover MP4, MOV and
+MKV, late and early audio, a non-zero start, a gap, and variable frame rate. Two faults put in on purpose (audio 10 ms late;
+gaps closed) make them fail.
+
+Known limits: some camera-specific QuickTime metadata may be lost. Attachments are kept only in MKV. Data tracks the format
+cannot hold are left out, and the report names them.
 
 ## Speech engine: DPDFNet
 
@@ -82,7 +108,9 @@ load on either platform. It runs DPDFNet-2 at about 8 times real time on one cor
 
 FFmpeg's `loudnorm` was the obvious choice, but its linear mode silently switches to dynamic
 compression when the peak limit would be exceeded. Instead we measure, apply one constant gain, limit
-true peaks at 192 kHz only if needed, then measure the exported file and correct the gain. Integrated loudness and true
+true peaks at 192 kHz only if needed, then measure the exported file and correct the gain. A recording that was cut in the
+middle of a sound rings up to 1 dB above the limit when it goes back to its own sample rate; the limiter is then lowered by what
+was measured, and the file is made again. Integrated loudness and true
 peak agree with FFmpeg's own `ebur128` meter to 0.1. Loudness range is only reported for a minute or more of
 audio, because the two meters differ on shorter files.
 
@@ -111,17 +139,51 @@ disabled, so a crafted name or playlist cannot open anything else. Tests cover n
 | FFmpeg sidecar | Good, with the license conditions above |
 | DeepFilterNet | Replaced, for the reasons above |
 
+## Project, settings and what is kept
+
+- **One session.** `session.ts` holds the project that Files, Clean up and the introduction share, with undo. The page
+  sends changes; Rust checks and stores them.
+- **Projects** are JSON files (`.sondrift`) with paths and settings, never media. Paths next to the project are also stored
+  relative to it, so a folder can be moved as a whole.
+- **Unsaved work** is written to a draft shortly after each change and offered again at the next start.
+- **Settings** are read value by value. One that is damaged or out of range falls back to its default and leaves the rest alone.
+- **Finished results** are kept up to a limit that the user sets, and found again by file, date, size, track and settings.
+- Everything is written to a temporary file first and then moved, so a crash leaves the old version.
+- **Shortcuts** on a Mac belong to the native menu if they contain Cmd, and to the page otherwise.
+- **Licenses** on the About page come from `npm run licenses`, which reads them from the crates and packages that are built in.
+  Run it after changing dependencies.
+
+What was asked for and left out, with reasons, is in [the plan](app-plan.md#left-out-and-why).
+
+## First launch
+
+A new user sees three screens before the workspace. They are the app itself, not pictures of it: a file that is chosen or
+dropped there is opened in the same session and is still open afterwards.
+
+- **Remembered** by `tauri-plugin-store` in `state.json` in the app's data folder, once the introduction is finished or
+  skipped. Only the Rust side uses the plugin, so the page has no permission for it. If the file is missing or damaged, the
+  introduction is shown again; if it cannot be written, the app opens all the same.
+- **Splash.** `index.html` contains the logo, which fades in only if starting takes longer than 0.35 s. Nothing waits for it.
+- **One scene.** All three screens stand on one horizon, and the light behind it is a sound wave: a real noisy recording and what
+  the engine made of it (`example.ts`), or the file that was just opened. The style sheet moves the camera with registered custom
+  properties; `Horizon.tsx` only draws where it is, and draws nothing while it stands still.
+- **Motion** never holds anyone up. Every control works from the first frame, and with reduced motion nothing moves.
+- The composition follows the launch of the Dia browser, at the maintainer's request: a film title that gives way, one centred axis, a
+  serif for the headlines, one button on the horizon. Its lettering, paintings, logo and colours are not used.
+
 ## Risks
 
 | Risk | State | Plan |
 |---|---|---|
 | Windows | All tests pass in CI on Windows Server 2025. Not yet run on a Windows 10 or 11 computer | Try it on one before the first release |
-| Video preview differs per platform | Open | Test real files in both web views at the start of phase 3 |
-| Sync with variable frame rate and offset tracks | Open | Phase 2. Measure on exported files, not by playing them |
+| Video preview differs per platform | A small H.264 copy is made when the web view cannot play a file | Try real camera files in WebView2 on Windows |
+| A hidden window on macOS | WebKit suspends the page of a covered window after a few seconds, which left it empty. Turned off with `backgroundThrottling`, which needs macOS 14, so that is the minimum. Every Mac with Apple Silicon can run it | Check the same on Windows |
+| Quitting while a file is worked on | Closing the window and ⌘Q ask first. Quit in the Dock menu and logging out do not: the framework offers no way to object. Temporary files are removed in every case | Follow Tauri |
+| Sync with variable frame rate and offset tracks | Solved for the generated test files, and checked on every export | Collect real phone and screen recordings |
 | Music in recordings | Known limit | Clear warning; low reduction setting; no promise |
 | Uneven speakers | Known limit | One gain cannot fix them. Needs a leveler |
 | Stereo channels are enhanced independently | Untested for image shifts | Test with real stereo recordings |
-| Temporary disk use | About 690 MB per channel and hour | Check free space before starting; show a clear message |
+| Temporary disk use | About 690 MB per channel and hour while cleaning. The app also keeps the original and the cleaned sound while a file is open, about 500 MB each per channel and hour | Check free space before starting; show a clear message |
 | Speed on older computers | Unknown | Measure on a typical Windows laptop |
 | Training data of the model | Not audited | Rely on the authors' Apache-2.0 release |
 
@@ -132,14 +194,15 @@ Not chosen. Every current dependency allows any of these:
 - **MIT or Apache-2.0:** anyone may build closed products from it. Apache-2.0 adds a patent grant.
 - **GPL-3.0:** anyone who distributes a modified version must publish its source. It also permits a GPL build of FFmpeg.
 
-Without a license, nobody else may legally use or contribute to the code.
+Without a license, nobody else may legally use or contribute to the code. The introduction already says "Open source", which
+becomes true only with a license. **Choose one before the first release, or change that line.**
 
 ## Design direction
 
 The reference image shows a video generator, so its look applies but many of its controls do not.
 
 **Keep**
-- The media fills the window; tools float above it. Chrome is neutral (`#1f1f1f`, buttons `#363636`).
+- The media fills the window; tools float above it.
 - One accent, lime (`#d3f561`), and a slim tool rail at the left with one contextual panel at the right.
 - The full-width timeline at the bottom.
 
@@ -150,5 +213,20 @@ The reference image shows a video generator, so its look applies but many of its
 - The panel's text lies on a bright, moving picture. Ours needs a background opaque enough to stay readable on any footage.
 - The prompt box, microphone, text and translate tools have no function here and are dropped.
 
-**Unsolved:** the green mood comes from the footage, not the interface. An audio file has no picture, so
-the waveform or spectrogram has to carry the screen. That is the first thing to design in phase 4.
+**Each section has its own shape.** Files is a table or a wall of pictures with details at the side. Clean up is a
+stage with one panel, in the order in which the steps are applied. Settings is an index and one column of rows. About is set like
+the back of a record sleeve. They share the rail, the type, hairlines instead of cards, and the horizon of the introduction,
+which returns wherever there is nothing yet.
+
+**Light theme:** paper and forest green. Lime is unreadable on paper, so it only appears on dark ground: as the text of the main
+button, and in the spectrogram, which stays dark like a picture.
+
+**Playback.** The picture follows the sound, never the other way around, because a correction in the sound would click.
+A sound needs up to a third of a second to start, so the picture waits for it. After that, small differences are
+corrected with a slightly different speed of the picture. In WebKit this only works with `preservesPitch = false`:
+otherwise every change of speed stalls the picture for up to 0.2 s, even if the video is muted. Measured in WebKit, the
+picture then stays within about 30 ms of the sound.
+
+**Audio files** have no picture, so a spectrogram takes its place. It shows 12 seconds at a time, because a whole
+recording at once is unreadable, and the timeline outlines which part that is. Both versions are drawn as if equally loud, so
+that what changes on screen is the noise.

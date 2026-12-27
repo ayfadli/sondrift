@@ -8,7 +8,19 @@ Sondrift itself has **no license yet**. That is the maintainer's decision; see
 | DPDFNet model weights | Apache-2.0 | Compiled into the program. [Details](models/dpdfnet/README.md) |
 | FFmpeg, FFprobe | LGPL-2.1-or-later, or GPL if built with GPL parts | Run as separate programs. **Not bundled yet**; developers use their own copy. Releases must ship an LGPL build |
 | Rust crates | MIT or Apache-2.0 for almost all; also Zlib and Unicode-3.0 | Compiled in. Checked for macOS and Windows on 2026-12-27: no GPL, LGPL or AGPL |
-| Test speech | CC BY 4.0 | Tests only, not shipped. [Attribution](crates/core/tests/fixtures/README.md) |
+| `cssparser`, `cssparser-macros`, `dtoa-short`, `selectors`, `option-ext` | MPL-2.0 | Come with Tauri, unmodified. The app may have any license, but releases must say where their source is |
+| React, Tauri's JavaScript API | MIT; Apache-2.0 or MIT | Part of the desktop app's page |
+| Figtree and Newsreader fonts | OFL-1.1 | Shipped with the desktop app, unmodified. Their license texts must be included |
+| Test speech | CC BY 4.0 | The recordings are used by tests only. The desktop app ships the outline of one of them; see below |
 
-Before the first release, generate the full list of crates with their license texts and include it in
-the installers.
+## Sound wave in the introduction
+
+`app/src/introduction/example.ts` holds the outline of clip `p257_287` of
+[Noisy speech database for training speech enhancement algorithms and TTS models](https://doi.org/10.7488/ds/2117)
+by Cassia Valentini-Botinhao, University of Edinburgh, 2017, licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: reduced to 360 levels, before and after it was cleaned up by
+Sondrift. The app names the source under About. Releases must include this notice.
+
+The desktop app shows every crate and package with its license text under About. `npm run licenses` in `app/` generates that list
+(`app/src/about/licenses.json`). Some crates come without a text of their own; the command names them. Before the first release,
+add the texts they refer to.

@@ -1,17 +1,18 @@
 # Sondrift
 
-Sondrift cleans up speech recordings on your own computer: it removes background noise, cuts rumble and
-sets loudness. No account, no upload, no microphone needed.
+Sondrift cleans up speech recordings on your own computer: it removes background noise, cuts rumble, evens
+out voices and sets loudness. No account, no upload, no microphone needed.
 
-**Status: early development.** Today there is a processing engine with a command-line tool. There is no
-desktop app and no installer yet, and video files are not written back as video.
+**Status: early development.** There is a desktop app and a command-line tool, both built from source. There is no
+installer yet.
 
 | | |
 |---|---|
-| Works | Noise reduction, high-pass filter, loudness normalization with a true peak ceiling, WAV output |
-| Reads | Audio from any format your FFmpeg can decode, including the audio track of a video |
-| Tested on | macOS on Apple Silicon, and Windows Server 2025 (x64) through automated tests. Not yet tried on a Windows 10 or 11 computer |
-| Next | Putting enhanced audio back into the original video without re-encoding the picture |
+| Works | Noise reduction, high-pass filter, voice clarity, evening out loud and quiet, loudness or gain with a true peak ceiling, mono, trying a section first, several files at once, projects |
+| Reads | Audio and video in any format your FFmpeg can decode |
+| Writes | WAV, FLAC, M4A, MP3 if your FFmpeg can, or a copy of the video (MP4, MOV, MKV) with one audio track replaced. The picture and all other tracks are copied, not encoded again |
+| Tested on | macOS on Apple Silicon. The engine also on Windows Server 2025 (x64) through automated tests. Not yet tried on a Windows 10 or 11 computer |
+| Next | Installers that include FFmpeg |
 
 **Music is treated as noise.** The engine keeps speech and removes everything else.
 
@@ -27,10 +28,27 @@ cargo build --release
 ./target/release/sondrift enhance recording.wav cleaned.wav --high-pass 80 --loudness -16
 ```
 
+```bash
+./target/release/sondrift enhance clip.mp4 clip-clean.mp4 --high-pass 80 --loudness -16
+```
+
 The source file is never changed, and an existing output file is never replaced. Use `--reduction 12` to
 keep some of the room sound, `--track` to choose an audio track, and `sondrift inspect` to list them.
 
+## Desktop app
+
+You also need [Node.js](https://nodejs.org) 22.12 or newer, and on Windows the
+[WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/) that Windows 11 already has.
+
+```bash
+cd app && npm install && npm run tauri dev
+```
+
 ## Development
+
+```bash
+cd app && npm install && npm run build && npm test
+```
 
 ```bash
 cargo test --workspace

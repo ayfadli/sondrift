@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Sondrift</title>
+    <style>
+      /* Only seen when starting takes longer than usual. React replaces it. */
+      body {
+        margin: 0;
+        background: #0b0f0d;
+      }
+      .splash {
+        position: fixed;
+        inset: calc(50% - 62px) auto auto calc(50% - 62px);
+        width: 124px;
+        fill: #e6ebe3;
+        animation: splash 0.2s 0.35s backwards;
+      }
+      @media (prefers-color-scheme: light) {
+        body {
+          background: #edf0e8;
+        }
+        .splash {
+          fill: #22382b;
+        }
+      }
+      @keyframes splash {
+        from {
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <svg class="splash" viewBox="-280 -280 560 560" role="img" aria-label="Sondrift is starting">
+        <rect x="-269" y="-60" width="38" height="120" rx="19" />
+        <rect x="-189" y="-125" width="38" height="250" rx="19" />
+        <rect x="-109" y="-215" width="38" height="430" rx="19" />
+        <rect x="-13" y="-280" width="26" height="560" rx="13" fill="#d3f561" />
+        <rect x="71" y="-180" width="38" height="360" rx="19" />
+        <rect x="151" y="-105" width="38" height="210" rx="19" />
+        <rect x="231" y="-55" width="38" height="110" rx="19" />
+      </svg>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

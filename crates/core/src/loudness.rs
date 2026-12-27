@@ -1,18 +1,24 @@
 //! Loudness measurement (EBU R128 / ITU-R BS.1770).
 
 use ebur128::{EbuR128, Mode};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{Error, Result};
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Loudness {
     /// Integrated loudness in LUFS. `None` when everything is below the -70 LUFS gate.
     pub integrated: Option<f64>,
     /// Loudness range in LU. `None` for less than a minute of audio, where it means little.
     pub range: Option<f64>,
     /// Highest true peak of any channel in dBTP. Negative infinity for digital silence.
+    #[serde(deserialize_with = "peak")]
     pub true_peak: f64,
+}
+
+/// JSON has no infinity and says null instead.
+fn peak<'de, D: serde::Deserializer<'de>>(value: D) -> std::result::Result<f64, D::Error> {
+    Ok(Option::deserialize(value)?.unwrap_or(f64::NEG_INFINITY))
 }
 
 pub(crate) struct Meter {

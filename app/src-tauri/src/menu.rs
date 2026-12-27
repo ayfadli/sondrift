@@ -4,7 +4,9 @@ use serde::Deserialize;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu, SubmenuBuilder};
 #[cfg(target_os = "macos")]
 use tauri::Emitter;
-use tauri::{AppHandle, Manager, Wry};
+#[cfg(target_os = "macos")]
+use tauri::Manager;
+use tauri::{AppHandle, Wry};
 
 use crate::failure::Failure;
 

@@ -67,10 +67,13 @@ async function picture(name) {
   const { data } = await call('Page.captureScreenshot', { format: 'png' });
   writeFileSync(join(pictures, `${name}.png`), Buffer.from(data, 'base64'));
 }
-const button = (names) =>
-  `[...document.querySelectorAll('button')].find((b) => !b.disabled && ${JSON.stringify(names)}.includes(b.innerText.trim()))`;
-const press = (...names) =>
-  until(`button ${names}`, 90, () => page(`(() => { const b = ${button(names)}; b?.click(); return !!b; })()`));
+// The navigation has a button named "Clean up", too.
+const button = (names, place = '') =>
+  `[...document.querySelectorAll('${place} button')].find((b) => !b.disabled && ${JSON.stringify(names)}.includes(b.innerText.trim()))`;
+const press = (names, place) =>
+  until(`button ${names}`, 30, () => page(`(() => { const b = ${button(names, place)}; b?.click(); return !!b; })()`));
+const CLEAN = ['Clean up', 'Clean up all'];
+const EXPORT = ['Export audio', 'Export video'];
 
 async function check() {
   const target = await until('the window', 60, async () => {
@@ -93,7 +96,7 @@ async function check() {
   await until('the introduction', 30, () => page(`!!${button(['Skip introduction'])}`));
   await sleep(2500);
   await picture('1 introduction');
-  await press('Skip introduction');
+  await press(['Skip introduction']);
   await until('both files', 60, () => page(`document.querySelectorAll('.file').length === 2`));
   await sleep(1500);
   await picture('2 files');
@@ -120,18 +123,18 @@ async function check() {
       return !!file;
     })()`));
     const start = Date.now();
-    await press('Clean up', 'Clean up all');
-    await until(`${name} cleaned up`, 180, () => page(`!!${button(['Export audio…', 'Export video…', 'Export audio', 'Export video'])}`));
+    await press(CLEAN, '.panel');
+    await until(`${name} cleaned up`, 60, () => page(`!!${button(EXPORT, '.panel')}`));
     console.log(`${name}: cleaned up in ${((Date.now() - start) / 1000).toFixed(1)} s`);
     await sleep(1500);
     await picture(`3 ${name}`);
-    await press('Export audio…', 'Export video…', 'Export audio', 'Export video');
+    await press(EXPORT, '.panel');
     const output = join(media, wanted === 'flac' ? `${name}-clean.wav` : `${name}-clean.mp4`);
-    await until(output, 90, async () => existsSync(output));
+    await until(output, 60, async () => existsSync(output));
     await until('the end of the export', 60, () => page(`document.body.innerText.includes('${name}-clean')`));
     console.log(tool('ffprobe', '-v', 'error', '-show_entries', 'stream=codec_name,sample_rate,duration', '-of', 'compact', output));
     await picture(`4 ${name} exported`);
-    await press('Files');
+    await press(['Files']);
   }
   if (!readFileSync(recording).equals(readFileSync(sound))) throw new Error('the original was changed');
   if (errors.length) throw new Error(`errors in the page:\n${errors.join('\n')}`);

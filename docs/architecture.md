@@ -115,7 +115,7 @@ disabled, so a crafted name or playlist cannot open anything else. Tests cover n
 
 | Risk | State | Plan |
 |---|---|---|
-| Windows | **Untested.** Tests are written and CI is configured, but it has never run | Run CI before building further |
+| Windows | All tests pass in CI on Windows Server 2025. Not yet run on a Windows 10 or 11 computer | Try it on one before the first release |
 | Video preview differs per platform | Open | Test real files in both web views at the start of phase 3 |
 | Sync with variable frame rate and offset tracks | Open | Phase 2. Measure on exported files, not by playing them |
 | Music in recordings | Known limit | Clear warning; low reduction setting; no promise |

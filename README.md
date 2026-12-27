@@ -10,7 +10,7 @@ desktop app and no installer yet, and video files are not written back as video.
 |---|---|
 | Works | Noise reduction, high-pass filter, loudness normalization with a true peak ceiling, WAV output |
 | Reads | Audio from any format your FFmpeg can decode, including the audio track of a video |
-| Tested on | macOS on Apple Silicon. Windows is planned; its tests have not run yet |
+| Tested on | macOS on Apple Silicon, and Windows Server 2025 (x64) through automated tests. Not yet tried on a Windows 10 or 11 computer |
 | Next | Putting enhanced audio back into the original video without re-encoding the picture |
 
 **Music is treated as noise.** The engine keeps speech and removes everything else.

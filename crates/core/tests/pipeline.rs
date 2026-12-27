@@ -441,25 +441,28 @@ fn cancelling_stops_and_cleans_up_at_every_stage() {
     }
 }
 
-#[cfg(unix)]
 #[test]
 fn odd_file_names_are_only_names() {
     let folder = tempfile::tempdir().unwrap();
     let plain = speech(folder.path(), "in.wav", &[]);
-    for name in [
+    let mut names = vec![
         "-y.wav",
-        "a'b \"c\" $(touch pwned);.wav",
-        "concat:x|y.wav",
+        "a'b $(touch pwned) & %PATH%;.wav",
         "%03d.wav",
         "ünï 音.wav",
-    ] {
+    ];
+    // Windows does not allow these characters in a file name.
+    if cfg!(unix) {
+        names.extend(["a \"b\".wav", "concat:x|y.wav"]);
+    }
+    for name in &names {
         let input = folder.path().join(name);
         std::fs::copy(&plain, &input).unwrap();
         let output = folder.path().join(format!("out {name}"));
         run(&input, &output, UNTOUCHED).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert!(output.is_file(), "{name}");
     }
-    assert_eq!(files_in(folder.path()).len(), 11);
+    assert_eq!(files_in(folder.path()).len(), 1 + 2 * names.len());
 }
 
 #[test]

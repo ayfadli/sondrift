@@ -1,0 +1,43 @@
+{
+  "general": {
+    "startup": "last",
+    "project_folder": null,
+    "confirm_remove": true,
+    "autosave": true,
+    "recent": 10
+  },
+  "appearance": {
+    "theme": "dark",
+    "scale": 100,
+    "motion": "system",
+    "film": true,
+    "wave": "medium"
+  },
+  "enhance": null,
+  "audio": {
+    "format": "wav",
+    "bits": 24,
+    "kbps": 160,
+    "sample_rate": null
+  },
+  "video": {
+    "format": "same",
+    "sound": "aac",
+    "preview": 720
+  },
+  "processing": {
+    "cores": "all",
+    "jobs": 1,
+    "scratch": null,
+    "keep": 5,
+    "history": true
+  },
+  "export": {
+    "folder": null,
+    "ask": true,
+    "name": "{name}-clean",
+    "clash": "number",
+    "reveal": false
+  },
+  "shortcuts": {}
+}

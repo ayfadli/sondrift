@@ -8,7 +8,7 @@ pub use dpdfnet::Dpdfnet;
 
 use crate::Result;
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct EnhanceOptions {
     /// The most that noise may be turned down, in dB. `None` removes as much as the engine can.
     pub max_reduction_db: Option<f32>,

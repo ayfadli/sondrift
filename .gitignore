@@ -1,3 +1,8 @@
 /target
 .DS_Store
-*.partial.wav
+*.partial.*
+
+# Desktop app
+node_modules/
+/app/dist/
+/app/src-tauri/gen/

@@ -3,8 +3,9 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use sondrift_core::enhance::{Dpdfnet, EnhanceOptions};
-use sondrift_core::pipeline::{process_audio, Job, LoudnessTarget, Settings};
-use sondrift_core::{probe, CancelToken, Error, Tools};
+use sondrift_core::pipeline::{process_audio, Gain, Job, LoudnessTarget, Settings};
+use sondrift_core::video::{is_video_name, process_video};
+use sondrift_core::{probe, CancelToken, Error, Leveling, Tools};
 
 /// Clean up speech recordings on this computer.
 #[derive(Parser)]
@@ -18,7 +19,8 @@ struct Cli {
 enum Command {
     /// Show what a file contains, as JSON.
     Inspect { input: PathBuf },
-    /// Process the audio of a file and write a WAV file.
+    /// Process the audio of a file. Writes a WAV file, or a video if the output name ends in
+    /// .mp4, .m4v, .mov or .mkv; the picture and all other tracks are then copied unchanged.
     Enhance {
         input: PathBuf,
         output: PathBuf,
@@ -37,7 +39,24 @@ enum Command {
         /// Loudness target in LUFS, for example -16.
         #[arg(long, value_name = "LUFS", allow_negative_numbers = true)]
         loudness: Option<f64>,
-        /// Highest true peak in dBTP, used with --loudness.
+        /// Change the volume by this much instead of setting a loudness.
+        #[arg(
+            long,
+            value_name = "DB",
+            allow_negative_numbers = true,
+            conflicts_with = "loudness"
+        )]
+        gain: Option<f64>,
+        /// Lift the range of consonants by this much, for example 3.
+        #[arg(long, value_name = "DB")]
+        clarity: Option<f32>,
+        /// Bring loud and quiet passages together.
+        #[arg(long, value_name = "STRENGTH", value_parser = ["gentle", "firm"])]
+        even: Option<String>,
+        /// Mix all channels into one.
+        #[arg(long)]
+        mono: bool,
+        /// Highest true peak in dBTP, used with --loudness and --gain.
         #[arg(long, value_name = "DBTP", default_value_t = -1.0, allow_negative_numbers = true)]
         true_peak: f64,
     },
@@ -68,6 +87,10 @@ fn run(command: Command) -> Result<String, Error> {
             no_denoise,
             high_pass,
             loudness,
+            gain,
+            clarity,
+            even,
+            mono,
             true_peak,
         } => {
             let settings = Settings {
@@ -75,6 +98,13 @@ fn run(command: Command) -> Result<String, Error> {
                     max_reduction_db: reduction,
                 }),
                 high_pass,
+                clarity,
+                leveling: even.map(|strength| match strength.as_str() {
+                    "firm" => Leveling::Firm,
+                    _ => Leveling::Gentle,
+                }),
+                mono,
+                gain: gain.map(|db| Gain { db, true_peak }),
                 loudness: loudness.map(|integrated| LoudnessTarget {
                     integrated,
                     true_peak,
@@ -85,6 +115,7 @@ fn run(command: Command) -> Result<String, Error> {
                 track,
                 output,
                 settings,
+                part: None,
             };
             let cancel = CancelToken::default();
             let handle = cancel.clone();
@@ -92,7 +123,12 @@ fn run(command: Command) -> Result<String, Error> {
                 .map_err(|e| Error::Io(std::io::Error::other(e)))?;
             let mut shown = None;
             let engine = Dpdfnet::load()?;
-            let report = process_audio(&tools, &engine, &job, &cancel, &mut |p| {
+            let process = if is_video_name(&job.output) {
+                process_video
+            } else {
+                process_audio
+            };
+            let report = process(&tools, &engine, &job, &cancel, &mut |p| {
                 let step = (p.stage, p.fraction.map(|f| (f * 20.0) as u32 * 5));
                 if shown != Some(step) {
                     shown = Some(step);

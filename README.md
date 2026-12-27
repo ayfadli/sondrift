@@ -3,16 +3,16 @@
 Sondrift cleans up speech recordings on your own computer: it removes background noise, cuts rumble, evens
 out voices and sets loudness. No account, no upload, no microphone needed.
 
-**Status: early development.** There is a desktop app and a command-line tool, both built from source. There is no
-installer yet.
+**Status: early development.** There is a desktop app and a command-line tool. There are installers for tests, but no
+release yet.
 
 | | |
 |---|---|
 | Works | Noise reduction, high-pass filter, voice clarity, evening out loud and quiet, loudness or gain with a true peak ceiling, mono, trying a section first, several files at once, projects |
 | Reads | Audio and video in any format your FFmpeg can decode |
 | Writes | WAV, FLAC, M4A, MP3 if your FFmpeg can, or a copy of the video (MP4, MOV, MKV) with one audio track replaced. The picture and all other tracks are copied, not encoded again |
-| Tested on | macOS on Apple Silicon. The engine also on Windows Server 2025 (x64) through automated tests. Not yet tried on a Windows 10 or 11 computer |
-| Next | Installers that include FFmpeg |
+| Tested on | macOS on Apple Silicon. Also on Windows Server 2025 (x64) through automated tests, which install and use the app. Not yet tried on a Windows 10 or 11 computer |
+| Next | Trying the installers on more computers, a license, signed installers |
 
 **Music is treated as noise.** The engine keeps speech and removes everything else.
 
@@ -35,7 +35,18 @@ cargo build --release
 The source file is never changed, and an existing output file is never replaced. Use `--reduction 12` to
 keep some of the room sound, `--track` to choose an audio track, and `sondrift inspect` to list them.
 
-## Desktop app
+## Test installers
+
+The [Installers workflow](https://github.com/ayfadli/sondrift/actions/workflows/installers.yml) builds a disk image for Macs with
+Apple Silicon (macOS 14 or newer) and an installer for Windows 10 and 11 (x64). FFmpeg is included, nothing else is needed. They are at
+the bottom of each finished run, for anyone who is signed in to GitHub.
+
+They are not signed by a known developer, so both systems warn:
+
+- **macOS:** open the app once, then allow it in System Settings, Privacy & Security, with "Open Anyway".
+- **Windows:** choose "More info", then "Run anyway".
+
+## Desktop app from source
 
 You also need [Node.js](https://nodejs.org) 22.12 or newer, and on Windows the
 [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/) that Windows 11 already has.

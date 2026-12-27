@@ -119,9 +119,21 @@ audio, because the two meters differ on shorter files.
 - **Separate programs, not linked.** A crash on a broken file cannot take the app down, and it keeps license obligations simple.
 - **An LGPL build is enough.** Every filter we use is outside the GPL list in FFmpeg 8.1's `configure`.
   Copying the video stream means we never need x264 or x265.
-- **Windows:** [BtbN](https://github.com/BtbN/FFmpeg-Builds) publishes LGPL builds. The static package is 163 MB zipped, so a trimmed build is worthwhile.
-- **macOS:** we found no ready-made LGPL build for Apple Silicon and expect to compile our own in CI. The Homebrew version is GPL and depends on Homebrew's libraries, so it is for development only.
-- Whoever distributes the binaries must also offer the matching source and build configuration.
+- **We build it ourselves** with `scripts/build-ffmpeg.sh`, the same version for both systems. It has every decoder of FFmpeg, dav1d
+  for AV1, LAME for MP3 and the H.264 encoder of the system. Network and devices are left out. The Homebrew version is GPL and needs
+  Homebrew's libraries, so it is for development only.
+- Whoever distributes the binaries must also offer the matching source and build configuration. The workflow keeps both as
+  `ffmpeg-source`.
+
+## Installers
+
+`.github/workflows/installers.yml` builds FFmpeg, runs all Rust tests with it and makes a disk image for macOS and an NSIS installer
+for Windows, which needs no administrator. `tauri.installer.json` adds FFmpeg only there, so that other builds work without it.
+
+- **macOS:** the workflow checks the signature and that nothing outside the system is linked. The signature is made without an Apple
+  account ("ad hoc"), which Apple Silicon needs to run a program at all.
+- **Windows:** `scripts/check-installed.mjs` installs the app and uses it: introduction, two files, cleaning, a video preview and
+  exports, with no other programs on the `PATH`. It keeps pictures of each step.
 
 ## Security
 
@@ -193,7 +205,7 @@ dropped there is opened in the same session and is still open afterwards.
 
 | Risk | State | Plan |
 |---|---|---|
-| Windows | All tests pass in CI on Windows Server 2025. Not yet run on a Windows 10 or 11 computer | Try it on one before the first release |
+| Windows | All tests pass in CI on Windows Server 2025, and the installed app cleans and exports there. Not yet run on a Windows 10 or 11 computer | Try it on one before the first release |
 | Video preview differs per platform | A small H.264 copy is made when the web view cannot play a file | Try real camera files in WebView2 on Windows |
 | A hidden window on macOS | WebKit suspends the page of a covered window after a few seconds, which left it empty. Turned off with `backgroundThrottling`, which needs macOS 14, so that is the minimum. Every Mac with Apple Silicon can run it | Check the same on Windows |
 | Quitting while a file is worked on | Closing the window and ⌘Q ask first. Quit in the Dock menu and logging out do not: the framework offers no way to object. Temporary files are removed in every case | Follow Tauri |

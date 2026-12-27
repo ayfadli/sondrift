@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Failure } from '../api';
+import { t } from '../i18n';
+import { said } from '../messages';
 import type { Notice, Question, Session } from '../session';
 
 /** A progress bar; without a fraction it only shows that work goes on. */
@@ -15,11 +17,11 @@ export function Bar({ fraction }: { fraction: number | null }) {
 export function FailureText({ failure }: { failure: Failure }) {
   return (
     <div className="failure" role="alert">
-      <p>{failure.message}</p>
-      {failure.advice && <p className="advice">{failure.advice}</p>}
+      <p>{said(failure.message)}</p>
+      {failure.advice && <p className="advice">{said(failure.advice)}</p>}
       {failure.detail && (
         <details>
-          <summary>Technical details</summary>
+          <summary>{t('Technical details')}</summary>
           <pre>{failure.detail}</pre>
         </details>
       )}
@@ -36,13 +38,13 @@ export function Notices({ session, notices }: { session: Session; notices: Notic
         {notices.map(({ id, text, failure }) => (
           <li key={id}>
             <strong>{text}</strong>
-            {failure && ` ${failure.message}`}
-            {failure?.advice && <small>{failure.advice}</small>}
+            {failure && ` ${said(failure.message)}`}
+            {failure?.advice && <small>{said(failure.advice)}</small>}
           </li>
         ))}
       </ul>
       <button className="quiet" onClick={() => session.dismiss()}>
-        Close
+        {t('Close')}
       </button>
     </div>
   );

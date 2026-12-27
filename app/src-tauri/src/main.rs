@@ -12,6 +12,7 @@ mod project;
 mod records;
 mod results;
 mod store;
+mod words;
 mod workspace;
 
 use std::path::{Path, PathBuf};
@@ -27,6 +28,7 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use commands::{Beginning, Waiting};
 use data::Data;
 use preferences::Preferences;
+use words::{say, Words};
 use workspace::Workspace;
 
 /// Whether the question about quitting is open, so that it is not asked twice.
@@ -44,8 +46,9 @@ fn begin(app: &App, wishes: &Preferences) -> (Option<Workspace>, Beginning) {
         };
         match result {
             Ok(workspace) => return (Some(workspace), beginning),
-            Err(error) => beginning.notices.push(format!(
-                "Temporary files go to the usual folder this time, because the one in Settings cannot be used: {error}."
+            Err(error) => beginning.notices.push((
+                "Temporary files go to the usual folder this time, because the one in Settings cannot be used.".into(),
+                error.into(),
             )),
         }
     }
@@ -67,6 +70,7 @@ fn main() {
         .menu(|app| menu::build(app, &[]))
         .on_menu_event(|app, event| menu::chosen(app, event.id().as_ref()));
     let app = builder
+        .manage(Words::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::default().build())
@@ -107,6 +111,7 @@ fn main() {
             commands::clear_history,
             commands::about,
             menu::set_menu,
+            words::set_words,
         ])
         .setup(|app| {
             let data = Data::open(&app.path().app_data_dir()?)?;
@@ -151,12 +156,15 @@ fn main() {
                 }
                 window
                     .dialog()
-                    .message("A file is still being worked on. Nothing half finished is kept.")
-                    .title("Stop and quit?")
+                    .message(say(
+                        &app,
+                        "A file is still being worked on. Nothing half finished is kept.",
+                    ))
+                    .title(say(&app, "Stop and quit?"))
                     .parent(window)
                     .buttons(MessageDialogButtons::OkCancelCustom(
-                        "Stop and quit".into(),
-                        "Keep going".into(),
+                        say(&app, "Stop and quit"),
+                        say(&app, "Keep going"),
                     ))
                     .show(move |quit| {
                         ASKING.store(false, Ordering::Relaxed);

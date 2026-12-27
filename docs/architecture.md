@@ -153,6 +153,24 @@ disabled, so a crafted name or playlist cannot open anything else. Tests cover n
 - **Licenses** on the About page come from `npm run licenses`, which reads them from the crates and packages that are built in.
   Run it after changing dependencies.
 
+## Languages
+
+The app is in English, Spanish, French, German, Italian, Brazilian Portuguese, Russian, Arabic, Hindi, Simplified Chinese,
+Japanese and Korean. It follows the system unless one is chosen in Settings, and changes at once. No native speaker has
+reviewed the translations yet.
+
+- **The English text in the code is the key.** `t`, `plural` and `later` in `i18n.ts` look it up in `src/locales/<code>.json`.
+  Only the language in use is loaded. A text that is missing appears in English.
+- **Rust stays in English.** Its messages also go into the history, so the page translates them where it shows them
+  (`messages.ts`). For native menus and dialogs the page hands the words over (`words.rs`).
+- **Right to left** the layout is mirrored. Times, frequencies and the play buttons keep their direction, and file names have the
+  direction of their own letters.
+- **Tests** read the source and fail if a language lacks a text, has one too many, a wrong placeholder or a missing plural form, or
+  if a message in Rust changed.
+- **To add a language**, add its file in `src/locales`, one line in `LANGUAGES` (`i18n.ts`), one in `Language` (`preferences.rs`) and
+  one in `Info.plist`. The tests list what is still missing.
+- What FFmpeg reports in the technical details stays in English.
+
 What was asked for and left out, with reasons, is in [the plan](app-plan.md#left-out-and-why).
 
 ## First launch

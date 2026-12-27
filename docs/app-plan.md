@@ -40,7 +40,6 @@ Nothing was found that only looks like a feature.
 
 | Asked for | Why it is not shown |
 |---|---|
-| Application language | There are no translations. The setting comes with the first one |
 | Processing quality | There is one speech model. A second one (DPDFNet-8) would make this a real choice |
 | Frame-rate handling, keeping the original video stream | The picture is always copied, so its frame rate cannot change. The app says so instead of offering a switch |
 | Turning export verification off | A file only gets its name after it was checked. That is what the promise about the original rests on |

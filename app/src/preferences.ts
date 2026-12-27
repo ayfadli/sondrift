@@ -1,9 +1,11 @@
 /** What the user has set for all projects. `src-tauri/src/preferences.rs` checks and stores it. */
 
 import defaults from './defaults.json';
+import type { Wish } from './i18n';
 
 export interface Preferences {
   general: {
+    language: Wish;
     startup: 'last' | 'empty';
     project_folder: string | null;
     confirm_remove: boolean;

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Sound } from '../api';
 import { useTheme } from '../appearance';
+import { t } from '../i18n';
 
 /** The outline of the sound, drawn relative to its own highest peak, in the colour of the text. */
 export function Wave(props: {
@@ -38,6 +39,12 @@ export function Wave(props: {
   }, [sound, width, height, duration, step, theme]);
 
   return (
-    <canvas ref={canvas} className="wave" style={{ height }} role="img" aria-label="Sound wave" />
+    <canvas
+      ref={canvas}
+      className="wave"
+      style={{ height }}
+      role="img"
+      aria-label={t('Sound wave')}
+    />
   );
 }

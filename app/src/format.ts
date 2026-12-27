@@ -1,8 +1,11 @@
 import type { AudioTrack, MediaInfo, Progress } from './api';
+import { join, later, locale, number, plural, t, whole } from './i18n';
 
 /** A level with a real minus sign, or "silent". */
 export function level(value: number | null, unit: string): string {
-  return value === null ? 'silent' : `${value.toFixed(1).replace('-', '−')} ${unit}`;
+  if (value === null) return t('silent');
+  const sign = value.toFixed(1).startsWith('-') ? '−' : '';
+  return whole(`${sign}${number(Math.abs(value), 1, true)} ${unit}`);
 }
 
 /** 75.32 as 1:15.3; with `digits` 0 as 1:15. */
@@ -19,62 +22,69 @@ export function clock(seconds: number, digits = 1): string {
 }
 
 export function length(seconds: number | null): string {
-  if (seconds === null) return 'unknown length';
+  if (seconds === null) return t('unknown length');
   const total = Math.round(seconds);
-  if (total < 60) return total === 1 ? '1 second' : `${total} seconds`;
+  if (total < 60) return plural(total, '{n} second', '{n} seconds');
   const minutes = Math.floor(total / 60);
-  if (minutes < 60) return total % 60 ? `${minutes} min ${total % 60} s` : `${minutes} min`;
-  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  if (minutes >= 60) return t('{h} h {m} min', { h: Math.floor(minutes / 60), m: minutes % 60 });
+  if (total % 60) return t('{m} min {s} s', { m: minutes, s: total % 60 });
+  return t('{m} min', { m: minutes });
 }
 
-const SPEAKERS: Record<number, string> = { 1: 'Mono', 2: 'Stereo', 6: '5.1', 8: '7.1' };
+const SPEAKERS: Record<number, string> = { 1: later('Mono'), 2: later('Stereo'), 6: '5.1', 8: '7.1' };
 
 export function trackDetails(track: AudioTrack): string {
-  const speakers = SPEAKERS[track.channels] ?? `${track.channels} channels`;
-  return `${speakers}, ${Number((track.sample_rate / 1000).toFixed(1))} kHz`;
+  const known = SPEAKERS[track.channels];
+  const speakers = known ? t(known) : plural(track.channels, '{n} channel', '{n} channels');
+  return join(speakers, whole(`${number(track.sample_rate / 1000, 1)} kHz`));
 }
 
 /** The name in the file, else its language, else its number. */
 export function trackName(track: AudioTrack, position: number): string {
   if (track.title) return track.title;
-  const number = `Track ${position + 1}`;
-  if (!track.language) return number;
+  const usual = t('Track {n}', { n: position + 1 });
+  if (!track.language) return usual;
   try {
-    const name = new Intl.DisplayNames(['en'], { type: 'language' }).of(track.language);
-    return name && name !== track.language ? `${number}, ${name}` : number;
+    const name = new Intl.DisplayNames([locale()], { type: 'language' }).of(track.language);
+    return name && name !== track.language ? join(usual, name) : usual;
   } catch {
-    return number;
+    return usual;
   }
 }
 
 export function describe(info: MediaInfo): string {
-  const first = info.audio[0];
-  const kind = info.video
-    ? `${info.video.width} × ${info.video.height}`
-    : first
-      ? trackDetails(first)
-      : '';
-  return `${kind}, ${length(info.duration)}`;
+  return join(format(info), length(info.duration));
 }
+
+/** The part that distinguishes one file from another at a glance. */
+export function format({ audio: [track], video }: MediaInfo): string {
+  if (video) return dimensions(video);
+  return track ? trackDetails(track) : '';
+}
+
+export const dimensions = ({ width, height }: { width: number; height: number }): string =>
+  whole(`${width} × ${height}`);
+
+export const percent = (fraction: number): string => t('{n}%', { n: Math.floor(fraction * 100) });
 
 export type Task = 'load' | 'recall' | 'try' | 'clean' | 'export';
 
 const STAGES: Record<Progress['stage'], string> = {
-  Enhancing: 'Cleaning',
-  Exporting: 'Setting the loudness',
-  Verifying: 'Checking the result',
-  Combining: 'Writing the video',
+  Enhancing: later('Cleaning'),
+  Exporting: later('Setting the loudness'),
+  Verifying: later('Checking the result'),
+  Combining: later('Writing the video'),
 };
 
 export function progressText(task: Task, progress: Progress | null): string {
   const what =
     task === 'load' || task === 'recall'
-      ? 'Reading the audio'
+      ? t('Reading the audio')
       : progress
-        ? STAGES[progress.stage]
-        : 'Getting ready';
+        ? t(STAGES[progress.stage])
+        : t('Getting ready');
   const share = progress?.fraction;
-  return share === null || share === undefined ? what : `${what}, ${Math.floor(share * 100)}%`;
+  return share === null || share === undefined ? what : join(what, percent(share));
 }
 
 /** Times for the labels under a timeline: whole, round steps, at least `gap` pixels apart. */
@@ -98,15 +108,17 @@ export function folderOf(path: string): string {
   return end > 0 ? path.slice(0, end) : path.slice(0, end + 1);
 }
 
+const UNITS = [later('{size} KB'), later('{size} MB'), later('{size} GB'), later('{size} TB')];
+
 /** Sizes as Finder writes them: 1 KB is 1000 bytes. */
 export function bytes(count: number): string {
-  const units = ['bytes', 'KB', 'MB', 'GB', 'TB'];
-  let unit = 0;
-  while (count >= 999.5 && unit < units.length - 1) {
+  if (count < 999.5) return plural(Math.round(count), '{n} byte', '{n} bytes');
+  let unit = -1;
+  while (count >= 999.5 && unit < UNITS.length - 1) {
     count /= 1000;
     unit++;
   }
-  return `${unit > 1 && count < 99.95 ? Number(count.toFixed(1)) : Math.round(count)} ${units[unit]}`;
+  return t(UNITS[unit]!, { size: number(count, unit > 0 && count < 99.95 ? 1 : 0) });
 }
 
 /** "Today, 14:05", "Yesterday, 9:30" or a date. */
@@ -115,8 +127,8 @@ export function when(seconds: number, now = new Date()): string {
   const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((day(now) - day(date)) / 86_400_000);
   const time = `${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`;
-  if (days === 0) return `Today, ${time}`;
-  if (days === 1) return `Yesterday, ${time}`;
+  if (days === 0) return t('Today, {time}', { time });
+  if (days === 1) return t('Yesterday, {time}', { time });
   const year = date.getFullYear() === now.getFullYear() ? undefined : 'numeric';
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year });
+  return date.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year });
 }

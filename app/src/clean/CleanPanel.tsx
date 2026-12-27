@@ -2,13 +2,15 @@ import type { Loudness } from '../api';
 import { Menu } from '../components/Menu';
 import { Bar, FailureText } from '../components/Status';
 import { fileName, level, progressText, trackDetails, trackName } from '../format';
+import { join, t } from '../i18n';
+import { said } from '../messages';
 import type { Player } from '../player';
 import type { Preferences } from '../preferences';
 import { canClean, isCurrent, isTried, TRIAL, type Doc, type Session, type State } from '../session';
 import { doesNothing, sameResult } from '../settings';
 import { EnhanceControls } from './EnhanceControls';
 
-const FOLDER = navigator.userAgent.includes('Mac') ? 'Finder' : 'folder';
+const MAC = navigator.userAgent.includes('Mac');
 
 export function CleanPanel(props: { session: Session; state: State; doc: Doc; player: Player }) {
   const { session, state, doc } = props;
@@ -17,26 +19,26 @@ export function CleanPanel(props: { session: Session; state: State; doc: Doc; pl
   const usual = session.defaults();
   const track = info.audio.find((t) => t.index === doc.track);
   return (
-    <section className="panel" aria-label="Clean up">
+    <section className="panel" aria-label={t('Clean up')}>
       <header>
-        <h2>Clean up</h2>
+        <h2>{t('Clean up')}</h2>
         <Menu
-          label="More for these settings"
+          label={t('More for these settings')}
           className="round"
           align="right"
           items={[
             {
-              label: 'Use for all files in the project',
+              label: t('Use for all files in the project'),
               disabled: state.docs.every((d) => sameResult(d.choice, choice)),
               onChoose: () => session.useForAll(id),
             },
             {
-              label: 'Use for new files from now on',
+              label: t('Use for new files from now on'),
               disabled: sameResult(usual, choice),
               onChoose: () => session.setPreferences('enhance', { ...choice }),
             },
             {
-              label: 'Go back to what new files get',
+              label: t('Go back to what new files get'),
               disabled: working || sameResult(usual, choice),
               onChoose: () => session.setChoice(id, usual),
             },
@@ -50,7 +52,7 @@ export function CleanPanel(props: { session: Session; state: State; doc: Doc; pl
       <div className="scroll">
         {info.audio.length > 1 && (
           <fieldset disabled={working}>
-            <legend>Audio track to clean</legend>
+            <legend>{t('Audio track to clean')}</legend>
             {info.audio.map((t, position) => (
               <label key={t.index}>
                 <input
@@ -106,13 +108,20 @@ function Levels({ doc }: { doc: Doc }) {
         {goal !== null && <div className="to" style={{ left: `${at(goal)}%` }} />}
       </div>
       <p className="ends">
-        <span>{before && `${after ? 'Was' : 'Now'} ${level(before.integrated, 'LUFS')}`}</span>
         <span>
-          {after ? `Now ${level(after.integrated, 'LUFS')}` : goal !== null && `Goal ${level(goal, 'LUFS')}`}
+          {before &&
+            (after
+              ? t('Was {level}', { level: level(before.integrated, 'LUFS') })
+              : t('Now {level}', { level: level(before.integrated, 'LUFS') }))}
+        </span>
+        <span>
+          {after
+            ? t('Now {level}', { level: level(after.integrated, 'LUFS') })
+            : goal !== null && t('Goal {level}', { level: level(goal, 'LUFS') })}
         </span>
       </p>
       <p className="ends">
-        <span>{before && `Highest peak ${level(before.true_peak, 'dBTP')}`}</span>
+        <span>{before && t('Highest peak {level}', { level: level(before.true_peak, 'dBTP') })}</span>
         <span>{after && level(after.true_peak, 'dBTP')}</span>
       </p>
     </div>
@@ -138,7 +147,7 @@ function Actions(props: { session: Session; state: State; doc: Doc; player: Play
       {warnings.length > 0 && !busy && (
         <ul className="warnings">
           {[...new Set(warnings)].map((w) => (
-            <li key={w}>{w}</li>
+            <li key={w}>{said(w)}</li>
           ))}
         </ul>
       )}
@@ -146,25 +155,26 @@ function Actions(props: { session: Session; state: State; doc: Doc; player: Play
         <div className="working">
           <div>
             <span role="status">
-              {busy ? progressText(busy.task, busy.progress) : 'Waiting for the other files'}
+              {busy ? progressText(busy.task, busy.progress) : t('Waiting for the other files')}
             </span>
             <Bar fraction={busy?.progress?.fraction ?? null} />
           </div>
           {busy && busy.task !== 'load' && (
             <button className="quiet" onClick={() => session.cancel(id)}>
-              Cancel
+              {t('Cancel')}
             </button>
           )}
         </div>
       ) : current ? (
         <>
           <button className="main" onClick={() => void session.export(id, true)}>
-            Export {video ? 'video' : 'audio'}
+            {video ? t('Export video') : t('Export audio')}
             {more}
           </button>
           {video && (
             <button className="link" onClick={() => void session.export(id, false)}>
-              Export only the audio{more}
+              {t('Export only the audio')}
+              {more}
             </button>
           )}
         </>
@@ -176,29 +186,31 @@ function Actions(props: { session: Session; state: State; doc: Doc; player: Play
               disabled={!canClean(doc)}
               onClick={() => void session.attempt(id, player.time)}
             >
-              Try {TRIAL} s here
+              {t('Try {n} s here', { n: TRIAL })}
             </button>
           )}
           <button className="main" disabled={!canClean(doc)} onClick={() => void session.clean(id)}>
-            {doc.cleaned ? 'Clean up again' : long ? 'Clean up all' : 'Clean up'}
+            {doc.cleaned ? t('Clean up again') : long ? t('Clean up all') : t('Clean up')}
           </button>
         </div>
       )}
       {trial && !current && !busy && (
         <p className="saved">
           <span>
-            {isTried(doc) ? 'You hear a cleaned-up section.' : 'The section is made again.'}
+            {isTried(doc) ? t('You hear a cleaned-up section.') : t('The section is made again.')}
           </span>
           <button className="link" onClick={() => session.endTrial(id)}>
-            Leave it
+            {t('Leave it')}
           </button>
         </p>
       )}
       {!busy && doc.exported && current ? (
         <p className="saved" role="status">
-          <span title={doc.exported.output}>Saved as {fileName(doc.exported.output)}</span>
+          <span title={doc.exported.output}>
+            {t('Saved as {name}', { name: fileName(doc.exported.output) })}
+          </span>
           <button className="link" onClick={() => session.reveal(doc.exported?.output ?? '')}>
-            Show in {FOLDER}
+            {MAC ? t('Show in Finder') : t('Show in folder')}
           </button>
         </p>
       ) : (
@@ -209,22 +221,29 @@ function Actions(props: { session: Session; state: State; doc: Doc; player: Play
 }
 
 function note(doc: Doc, wishes: Preferences): string {
-  if (doesNothing(doc.choice)) return 'Everything is off, so there is nothing to do.';
-  if (isCurrent(doc)) return `${exportFormat(doc, wishes)}. The original is never changed.`;
-  if (doc.cleaned) return 'The settings have changed since the last clean-up.';
-  if (!doc.info.video) return 'Your recording is never changed.';
+  if (doesNothing(doc.choice)) return t('Everything is off, so there is nothing to do.');
+  if (isCurrent(doc)) return t('{format}. The original is never changed.', { format: exportFormat(doc, wishes) });
+  if (doc.cleaned) return t('The settings have changed since the last clean-up.');
+  if (!doc.info.video) return t('Your recording is never changed.');
   return doc.info.audio.length > 1
-    ? 'Picture and other audio are copied unchanged.'
-    : 'The picture is copied unchanged.';
+    ? t('Picture and other audio are copied unchanged.')
+    : t('The picture is copied unchanged.');
 }
 
 /** What an export will be, as it is set for all files. */
 function exportFormat({ info, name }: Doc, { audio, video }: Preferences): string {
   if (info.video) {
-    const same = name.split('.').pop()?.toUpperCase();
-    const sound = video.sound === 'lossless' ? 'lossless sound' : 'AAC sound';
-    return `${video.format === 'same' ? same : video.format.toUpperCase()} with ${sound}`;
+    const same = name.split('.').pop() ?? '';
+    const format = (video.format === 'same' ? same : video.format).toUpperCase();
+    return video.sound === 'lossless'
+      ? t('{format} with lossless sound', { format })
+      : t('{format} with AAC sound', { format });
   }
   const exact = audio.format === 'wav' || audio.format === 'flac';
-  return `${audio.format.toUpperCase()}, ${exact ? `${audio.bits} bit` : `${audio.kbps} kbit/s per channel`}`;
+  return join(
+    audio.format.toUpperCase(),
+    exact
+      ? t('{n} bit', { n: audio.bits })
+      : t('{rate} per channel', { rate: `${audio.kbps} kbit/s` }),
+  );
 }

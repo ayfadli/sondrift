@@ -1,16 +1,17 @@
 import { Picture } from '../components/Picture';
 import { Bar, FailureText } from '../components/Status';
-import { bytes, folderOf, length, trackDetails, trackName, when } from '../format';
+import { bytes, dimensions, folderOf, length, trackDetails, trackName, when } from '../format';
+import { join, plural, t } from '../i18n';
 import { canClean, canExport, type Doc, type Session } from '../session';
 import { status } from './status';
 
-const FOLDER = navigator.userAgent.includes('Mac') ? 'Finder' : 'folder';
+const MAC = navigator.userAgent.includes('Mac');
 
 /** Everything that is known about the selected files, and what can be done with them. */
 export function Inspector({ session, docs, all }: { session: Session; docs: Doc[]; all: Doc[] }) {
   const [only] = docs;
   return (
-    <aside className="inspector" aria-label="Details">
+    <aside className="inspector" aria-label={t('Details')}>
       {docs.length === 1 && only ? (
         <One session={session} doc={only} />
       ) : (
@@ -28,11 +29,13 @@ function One({ session, doc }: { session: Session; doc: Doc }) {
       {(info.video || doc.original || doc.cleaned || missing) && (
         <Picture key={doc.id} doc={doc} width={280} height={info.video ? 157 : 84} />
       )}
-      <h2>{doc.name}</h2>
+      <h2 dir="auto">{doc.name}</h2>
       {missing ? (
         <p>
-          It is no longer in {folderOf(doc.path)}. Connect the drive it is on, or show Sondrift where
-          it is now. Its settings are kept.
+          {t(
+            'It is no longer in {folder}. Connect the drive it is on, or show Sondrift where it is now. Its settings are kept.',
+            { folder: folderOf(doc.path) },
+          )}
         </p>
       ) : failure && !busy ? (
         <FailureText failure={failure} />
@@ -45,43 +48,43 @@ function One({ session, doc }: { session: Session; doc: Doc }) {
       <div className="do">
         {missing ? (
           <button className="main" onClick={() => void session.relink(doc.id)}>
-            Find file…
+            {t('Find file…')}
           </button>
         ) : (
           <button className="quiet" onClick={() => session.select(doc.id)}>
-            Open in Clean up
+            {t('Open in Clean up')}
           </button>
         )}
         {exported && !missing && (
           <button className="link" onClick={() => session.reveal(exported.output)}>
-            Show the export in {FOLDER}
+            {MAC ? t('Show the export in Finder') : t('Show the export in its folder')}
           </button>
         )}
         {!missing && (
           <button className="link" onClick={() => session.reveal(doc.path)}>
-            Show the original in {FOLDER}
+            {MAC ? t('Show the original in Finder') : t('Show the original in its folder')}
           </button>
         )}
         <button className="link" onClick={() => void session.remove([doc.id])}>
-          Remove from the project…
+          {t('Remove from the project…')}
         </button>
       </div>
       <dl>
-        <Fact name="Length">{length(info.duration)}</Fact>
+        <Fact name={t('Length')}>{length(info.duration)}</Fact>
         {info.video && (
-          <Fact name="Picture">
-            {info.video.width} × {info.video.height}, {codec(info.video.codec)}
+          <Fact name={t('Picture')}>
+            {join(dimensions(info.video), codec(info.video.codec))}
           </Fact>
         )}
         {info.audio.map((track, i) => (
-          <Fact key={track.index} name={info.audio.length > 1 ? trackName(track, i) : 'Sound'}>
-            {trackDetails(track)}, {codec(track.codec)}
+          <Fact key={track.index} name={info.audio.length > 1 ? trackName(track, i) : t('Sound')}>
+            {join(trackDetails(track), codec(track.codec))}
           </Fact>
         ))}
-        <Fact name="Size">{bytes(doc.size)}</Fact>
-        <Fact name="Changed">{when(doc.modified)}</Fact>
-        <Fact name="Added">{when(doc.added)}</Fact>
-        <Fact name="Folder">{folderOf(doc.path)}</Fact>
+        <Fact name={t('Size')}>{bytes(doc.size)}</Fact>
+        <Fact name={t('Changed')}>{when(doc.modified)}</Fact>
+        <Fact name={t('Added')}>{when(doc.added)}</Fact>
+        <Fact name={t('Folder')}><bdi>{folderOf(doc.path)}</bdi></Fact>
       </dl>
     </>
   );
@@ -94,24 +97,26 @@ function Several({ session, docs, chosen }: { session: Session; docs: Doc[]; cho
   return (
     <>
       <h2>
-        {chosen ? `${docs.length} files selected` : docs.length === 1 ? 'One file' : `${docs.length} files`}
+        {chosen
+          ? plural(docs.length, '{n} file selected', '{n} files selected')
+          : plural(docs.length, 'One file', '{n} files')}
       </h2>
       <dl>
-        {video > 0 && <Fact name="Video">{video}</Fact>}
-        {video < docs.length && <Fact name="Audio">{docs.length - video}</Fact>}
-        <Fact name="Length">{length(sum((d) => d.info.duration ?? 0))}</Fact>
-        <Fact name="Size">{bytes(sum((d) => d.size))}</Fact>
-        <Fact name="Cleaned up">{docs.filter(canExport).length}</Fact>
-        <Fact name="Still to do">{docs.filter(canClean).length}</Fact>
+        {video > 0 && <Fact name={t('Video')}>{video}</Fact>}
+        {video < docs.length && <Fact name={t('Audio')}>{docs.length - video}</Fact>}
+        <Fact name={t('Length')}>{length(sum((d) => d.info.duration ?? 0))}</Fact>
+        <Fact name={t('Size')}>{bytes(sum((d) => d.size))}</Fact>
+        <Fact name={t('Cleaned up')}>{docs.filter(canExport).length}</Fact>
+        <Fact name={t('Still to do')}>{docs.filter(canClean).length}</Fact>
       </dl>
       {chosen ? (
         <div className="do">
           <button className="link" onClick={() => void session.remove(ids)}>
-            Remove from the project…
+            {t('Remove from the project…')}
           </button>
         </div>
       ) : (
-        <p className="note">Select a file to see what is in it.</p>
+        <p className="note">{t('Select a file to see what is in it.')}</p>
       )}
     </>
   );
@@ -133,6 +138,6 @@ const CODECS: Record<string, string> = {
 /** PCM names end with the number of bits, such as pcm_s24le. */
 function codec(name: string): string {
   const pcm = /^pcm_([sfu])(\d+)/.exec(name);
-  if (pcm) return `${pcm[2]} bit ${pcm[1] === 'f' ? 'float' : 'PCM'}`;
+  if (pcm) return `${t('{n} bit', { n: pcm[2]! })} ${pcm[1] === 'f' ? 'float' : 'PCM'}`;
   return CODECS[name] ?? name.toUpperCase();
 }

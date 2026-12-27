@@ -22,6 +22,7 @@ import {
   type System,
 } from './api';
 import { fileName, folderOf, type Task } from './format';
+import { plural, t } from './i18n';
 import type { Preferences } from './preferences';
 import { doesNothing, readChoice, sameResult, toSettings, type Choice } from './settings';
 
@@ -127,11 +128,12 @@ export const canExport = (doc: Doc): boolean => isCurrent(doc);
 const exportedAs = (exported: Exported | null): Partial<Doc> => (exported ? { exported } : {});
 
 export function projectName(path: string | null): string {
-  return path === null ? 'Untitled' : fileName(path).replace(/\.sondrift$/i, '');
+  return path === null ? t('Untitled') : fileName(path).replace(/\.sondrift$/i, '');
 }
 
 interface Step {
-  label: string;
+  /** Made when it is shown, because the language may change. */
+  label: () => string;
   /** The files as they were before. */
   entries: Entry[];
   /** Steps with the same key that follow each other quickly are one. */
@@ -238,11 +240,11 @@ export class Session {
     if (this.state.preferences.general.startup === 'empty') {
       if (!draft.changed || !draft.media.length) return;
       const answer = await this.ask({
-        title: 'Reopen your last project?',
-        text: `“${projectName(draft.path)}” has changes that were not saved.`,
+        title: t('Reopen your last project?'),
+        text: t('“{name}” has changes that were not saved.', { name: projectName(draft.path) }),
         answers: [
-          { value: 'reopen', label: 'Reopen' },
-          { value: 'cancel', label: 'Start empty' },
+          { value: 'reopen', label: t('Reopen') },
+          { value: 'cancel', label: t('Start empty') },
         ],
       });
       if (answer !== 'reopen') return;
@@ -314,7 +316,7 @@ export class Session {
       await this.api.saveDraft({ path, changed, media: this.media() });
       this.warned = false;
     } catch (error) {
-      if (!this.warned) this.tell('Your latest changes could not be saved.', error);
+      if (!this.warned) this.tell(t('Your latest changes could not be saved.'), error);
       this.warned = true;
     }
   }
@@ -333,11 +335,11 @@ export class Session {
   private async leave(): Promise<boolean> {
     if (this.state.docs.some((d) => d.busy && d.busy.task !== 'load' && d.busy.task !== 'recall')) {
       const answer = await this.ask({
-        title: 'Stop the work on your files?',
-        text: 'Files in this project are still being worked on. Nothing half finished is kept.',
+        title: t('Stop the work on your files?'),
+        text: t('Files in this project are still being worked on. Nothing half finished is kept.'),
         answers: [
-          { value: 'stop', label: 'Stop' },
-          { value: 'cancel', label: 'Keep going' },
+          { value: 'stop', label: t('Stop') },
+          { value: 'cancel', label: t('Keep going') },
         ],
       });
       if (answer !== 'stop') return false;
@@ -347,12 +349,12 @@ export class Session {
     const { project, docs } = this.state;
     if (!project.changed || (!project.path && !docs.length)) return true;
     const answer = await this.ask({
-      title: `Save “${project.name}” first?`,
-      text: 'It has changes that would be lost. Your media files are not affected either way.',
+      title: t('Save “{name}” first?', { name: project.name }),
+      text: t('It has changes that would be lost. Your media files are not affected either way.'),
       answers: [
-        { value: 'save', label: 'Save' },
-        { value: 'discard', label: 'Don’t save' },
-        { value: 'cancel', label: 'Cancel' },
+        { value: 'save', label: t('Save') },
+        { value: 'discard', label: t('Don’t save') },
+        { value: 'cancel', label: t('Cancel') },
       ],
     });
     return answer === 'discard' || (answer === 'save' && (await this.save()));
@@ -372,7 +374,7 @@ export class Session {
       this.take(draft);
       this.touched(false);
     } catch (error) {
-      this.tell(`“${projectName(chosen)}” was not opened.`, error);
+      this.tell(t('“{name}” was not opened.', { name: projectName(chosen) }), error);
       void this.refreshRecent();
       return;
     }
@@ -397,7 +399,7 @@ export class Session {
     try {
       await this.write(path);
     } catch (error) {
-      this.tell('The project was not saved.', error);
+      this.tell(t('The project was not saved.'), error);
       return false;
     }
     this.touched(this.state.project.changed);
@@ -423,7 +425,7 @@ export class Session {
   }
 
   /** Runs a change that can be undone. */
-  private change(label: string, key: string | null, work: () => void): void {
+  private change(label: () => string, key: string | null, work: () => void): void {
     const entries = this.entries();
     work();
     const [last, at] = [this.past.at(-1), this.now()];
@@ -434,9 +436,11 @@ export class Session {
     this.touched();
   }
 
-  private named(): void {
+  /** Names what can be undone and the project itself, also anew in another language. */
+  named(): void {
     const [undo, redo] = [this.past.at(-1), this.future.at(-1)];
-    this.set({ undo: undo?.label ?? null, redo: redo?.label ?? null });
+    const project = { ...this.state.project, name: projectName(this.state.project.path) };
+    this.set({ undo: undo?.label() ?? null, redo: redo?.label() ?? null, project });
   }
 
   undo(): void {
@@ -551,7 +555,7 @@ export class Session {
             found.push(doc.id);
           }
         } catch (error) {
-          this.tell(`“${fileName(path)}” was not added.`, error);
+          this.tell(t('“{name}” was not added.', { name: fileName(path) }), error);
         }
       }
       if (already) found.push(already.id);
@@ -564,7 +568,10 @@ export class Session {
     }
     if (added.length) {
       const [only] = added;
-      const label = added.length === 1 && only ? `Import ${only.name}` : `Import ${added.length} files`;
+      const label = () =>
+        added.length === 1 && only
+          ? t('Import {name}', { name: only.name })
+          : plural(added.length, 'Import {n} file', 'Import {n} files');
       this.change(label, null, () => this.set({ docs: [...this.state.docs, ...added] }));
       void this.refreshRecent();
     }
@@ -649,17 +656,22 @@ export class Session {
     const found: { doc: Doc; file: Opened }[] = [];
     for (const move of moves) {
       if (this.state.docs.some((d) => d.path === move.path && d.id !== move.doc.id)) {
-        this.tell(`“${fileName(move.path)}” is already in this project.`);
+        this.tell(t('“{name}” is already in this project.', { name: fileName(move.path) }));
         continue;
       }
       try {
         found.push({ doc: move.doc, file: await this.api.open(move.path, true) });
       } catch (error) {
-        this.tell(`“${fileName(move.path)}” cannot take the place of “${move.doc.name}”.`, error);
+        const names = { found: fileName(move.path), missing: move.doc.name };
+        this.tell(t('“{found}” cannot take the place of “{missing}”.', names), error);
       }
     }
     if (!found.length) return;
-    this.change(found.length === 1 ? `Find ${doc.name}` : `Find ${found.length} files`, null, () => {
+    const label = () =>
+      found.length === 1
+        ? t('Find {name}', { name: doc.name })
+        : plural(found.length, 'Find {n} file', 'Find {n} files');
+    this.change(label, null, () => {
       for (const { doc, file } of found) {
         this.forget(doc);
         this.patch(doc.id, { ...this.fresh(doc), ...this.opened(file, doc.track) });
@@ -683,19 +695,28 @@ export class Session {
     const docs = this.state.docs.filter((d) => ids.includes(d.id));
     const [first] = docs;
     if (!first) return;
-    const what = docs.length === 1 ? `“${first.name}”` : `${docs.length} files`;
+    const { length } = docs;
     if (this.state.preferences.general.confirm_remove) {
       const answer = await this.ask({
-        title: `Remove ${what} from the project?`,
-        text: `The ${docs.length === 1 ? 'file itself stays' : 'files themselves stay'} on your disk.`,
+        title:
+          length === 1
+            ? t('Remove “{name}” from the project?', { name: first.name })
+            : plural(length, 'Remove {n} file from the project?', 'Remove {n} files from the project?'),
+        text:
+          length === 1
+            ? t('The file itself stays on your disk.')
+            : t('The files themselves stay on your disk.'),
         answers: [
-          { value: 'remove', label: 'Remove' },
-          { value: 'cancel', label: 'Cancel' },
+          { value: 'remove', label: t('Remove') },
+          { value: 'cancel', label: t('Cancel') },
         ],
       });
       if (answer !== 'remove') return;
     }
-    const label = docs.length === 1 ? `Remove ${first.name}` : `Remove ${what}`;
+    const label = () =>
+      length === 1
+        ? t('Remove {name}', { name: first.name })
+        : plural(length, 'Remove {n} file', 'Remove {n} files');
     this.change(label, null, () => {
       for (const doc of docs) this.forget(doc);
       const gone = new Set(docs.map((d) => d.id));
@@ -707,13 +728,13 @@ export class Session {
 
   reveal(path: string): void {
     this.api.reveal(path).catch((error) => {
-      this.tell(`“${fileName(path)}” cannot be shown.`, error);
+      this.tell(t('“{name}” cannot be shown.', { name: fileName(path) }), error);
       void this.look();
     });
   }
 
   browse(url: string): void {
-    this.api.browse(url).catch((error) => this.tell('The page was not opened.', error));
+    this.api.browse(url).catch((error) => this.tell(t('The page was not opened.'), error));
   }
 
   url(path: string): string {
@@ -815,7 +836,7 @@ export class Session {
 
   setTrack(id: number, track: number): void {
     if (this.find(id)?.track === track) return;
-    this.change('Change the audio track', null, () =>
+    this.change(() => t('Change the audio track'), null, () =>
       this.patch(id, { track, original: null, trial: null, exported: null }),
     );
     void this.read(id).then(() => this.recall(id));
@@ -825,7 +846,7 @@ export class Session {
     const doc = this.find(id);
     if (!doc) return;
     const key = `${id}:${Object.keys(change).join()}`;
-    this.change('Change the settings', key, () =>
+    this.change(() => t('Change the settings'), key, () =>
       this.patch(id, { choice: { ...doc.choice, ...change }, failure: null }),
     );
     this.retry(id);
@@ -849,7 +870,7 @@ export class Session {
   useForAll(id: number): void {
     const doc = this.find(id);
     if (!doc) return;
-    this.change('Use the settings for all files', null, () =>
+    this.change(() => t('Use the settings for all files'), null, () =>
       this.set({ docs: this.state.docs.map((d) => ({ ...d, choice: doc.choice })) }),
     );
   }
@@ -915,7 +936,7 @@ export class Session {
   async exportAll(ids?: number[]): Promise<void> {
     let place: Place = 'usual';
     if (this.state.preferences.export.ask) {
-      const folder = await this.api.pickFolder('Export to a folder');
+      const folder = await this.api.pickFolder(t('Export to a folder'));
       if (!folder) return;
       place = { folder };
     }
@@ -1008,7 +1029,7 @@ export class Session {
         if (this.state.preferences === preferences) this.set({ preferences: saved });
       } catch (error) {
         if (this.state.preferences === preferences) this.set({ preferences: before });
-        this.tell('This setting was not saved.', error);
+        this.tell(t('This setting was not saved.'), error);
       }
       void this.refreshRecent();
     });

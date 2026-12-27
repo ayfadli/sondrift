@@ -131,6 +131,7 @@ function fake() {
     history: async () => [],
     clearHistory: async () => undefined,
     about: async () => { throw new Error('not used'); },
+    setWords: async () => undefined,
     setMenu: async () => undefined,
     reveal: async () => { throw problem('missing', 'Gone.'); },
     browse: async () => undefined,

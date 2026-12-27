@@ -1,31 +1,21 @@
 import { useState } from 'react';
 import { Picker, Segments, Slider, Switch, type Option } from '../components/Controls';
+import { number, t, whole } from '../i18n';
 import { NO_LIMIT, type Choice } from '../settings';
 
 type Level = '-16' | '-14' | '-23' | 'own' | 'gain' | 'keep';
-const LEVELS: readonly Option<Level>[] = [
-  ['-16', 'Podcast, −16 LUFS'],
-  ['-14', 'Streaming, −14 LUFS'],
-  ['-23', 'Broadcast, −23 LUFS'],
-  ['own', 'My own loudness'],
-  ['gain', 'Louder or quieter by hand'],
-  ['keep', 'Leave as it is'],
+const levels = (): readonly Option<Level>[] => [
+  ['-16', t('Podcast, {level}', { level: '−16 LUFS' })],
+  ['-14', t('Streaming, {level}', { level: '−14 LUFS' })],
+  ['-23', t('Broadcast, {level}', { level: '−23 LUFS' })],
+  ['own', t('My own loudness')],
+  ['gain', t('Louder or quieter by hand')],
+  ['keep', t('Leave as it is')],
 ];
-const EVEN: readonly Option<Choice['even']>[] = [
-  ['off', 'Off'],
-  ['gentle', 'Gentle'],
-  ['firm', 'Firm'],
-];
-const CEILINGS: readonly Option<string>[] = [
-  ['-0.5', '−0.5 dBTP'],
-  ['-1', '−1 dBTP'],
-  ['-1.5', '−1.5 dBTP'],
-  ['-2', '−2 dBTP'],
-  ['-3', '−3 dBTP'],
-];
+const CEILINGS = [-0.5, -1, -1.5, -2, -3];
 
-const signed = (value: number) =>
-  value === 0 ? '0 dB' : `${value > 0 ? '+' : '−'}${Math.abs(value)} dB`;
+const signed = (value: number, unit = 'dB') =>
+  whole(`${value > 0 ? '+' : value < 0 ? '−' : ''}${number(Math.abs(value), 1)} ${unit}`);
 
 /** All steps in the order in which they are applied. */
 export function EnhanceControls(props: {
@@ -38,7 +28,8 @@ export function EnhanceControls(props: {
   onChange: (change: Partial<Choice>) => void;
 }) {
   const { choice, disabled, onChange } = props;
-  const usual = LEVELS.some(([value]) => value === String(choice.target));
+  const options = levels();
+  const usual = options.some(([value]) => value === String(choice.target));
   const [own, setOwn] = useState(!usual);
   const level: Level =
     choice.level !== 'target' ? choice.level : own || !usual ? 'own' : (String(choice.target) as Level);
@@ -53,44 +44,44 @@ export function EnhanceControls(props: {
       <div className="controls">
         {props.channels && (
           <Switch
-            label="Mix to mono"
+            label={t('Mix to mono')}
             checked={choice.mono}
             disabled={disabled}
             onChange={(mono) => onChange({ mono })}
           />
         )}
         <Switch
-          label="Remove noise"
+          label={t('Remove noise')}
           checked={choice.noise}
           disabled={disabled}
           onChange={(noise) => onChange({ noise })}
         />
         {choice.noise && (
           <Slider
-            label="Turn it down by at most"
+            label={t('Turn it down by at most')}
             min={6}
             max={NO_LIMIT}
             step={2}
             value={choice.limit}
-            text={choice.limit >= NO_LIMIT ? 'No limit' : `${choice.limit} dB`}
+            text={choice.limit >= NO_LIMIT ? t('No limit') : whole(`${choice.limit} dB`)}
             disabled={disabled}
             onChange={(limit) => onChange({ limit })}
           />
         )}
         <Switch
-          label="Cut rumble"
+          label={t('Cut rumble')}
           checked={choice.rumble}
           disabled={disabled}
           onChange={(rumble) => onChange({ rumble })}
         />
         {choice.rumble && (
           <Slider
-            label="Everything below"
+            label={t('Everything below')}
             min={40}
             max={300}
             step={10}
             value={choice.cutoff}
-            text={`${choice.cutoff} Hz`}
+            text={whole(`${choice.cutoff} Hz`)}
             disabled={disabled}
             onChange={(cutoff) => onChange({ cutoff })}
           />
@@ -98,49 +89,53 @@ export function EnhanceControls(props: {
       </div>
       <div className="controls">
         <Slider
-          label="Voice clarity"
+          label={t('Voice clarity')}
           min={0}
           max={9}
           step={1}
           value={choice.clarity}
-          text={choice.clarity ? `+${choice.clarity} dB` : 'Off'}
+          text={choice.clarity ? signed(choice.clarity) : t('Off')}
           disabled={disabled}
           onChange={(clarity) => onChange({ clarity })}
         />
         <Segments
-          label="Even out loud and quiet"
+          label={t('Even out loud and quiet')}
           value={choice.even}
-          options={EVEN}
+          options={[
+            ['off', t('Off')],
+            ['gentle', t('Gentle')],
+            ['firm', t('Firm')],
+          ]}
           disabled={disabled}
           onChange={(even) => onChange({ even })}
         />
       </div>
       <div className="controls">
         <div className="field">
-          <span id="loudness">Loudness</span>
+          <span id="loudness">{t('Loudness')}</span>
           <Picker
             labelledBy="loudness"
             value={level}
-            options={LEVELS}
+            options={options}
             disabled={disabled}
             onChange={setLevel}
           />
         </div>
         {level === 'own' && (
           <Slider
-            label="Bring it to"
+            label={t('Bring it to')}
             min={-30}
             max={-9}
             step={1}
             value={choice.target}
-            text={`−${Math.abs(choice.target)} LUFS`}
+            text={signed(choice.target, 'LUFS')}
             disabled={disabled}
             onChange={(target) => onChange({ target })}
           />
         )}
         {level === 'gain' && (
           <Slider
-            label="Change by"
+            label={t('Change by')}
             min={-20}
             max={20}
             step={1}
@@ -153,15 +148,13 @@ export function EnhanceControls(props: {
         {props.children}
         {choice.level !== 'keep' && (
           <div className="row">
-            <span id="ceiling">Peaks stay below</span>
+            <span id="ceiling">{t('Peaks stay below')}</span>
             <Picker
               labelledBy="ceiling"
               value={String(choice.ceiling)}
-              options={
-                CEILINGS.some(([v]) => v === String(choice.ceiling))
-                  ? CEILINGS
-                  : [...CEILINGS, [String(choice.ceiling), `${choice.ceiling} dBTP`]]
-              }
+              options={[...new Set([...CEILINGS, choice.ceiling])].map(
+                (value) => [String(value), signed(value, 'dBTP')] as const,
+              )}
               disabled={disabled}
               onChange={(value) => onChange({ ceiling: Number(value) })}
             />

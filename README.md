@@ -44,6 +44,9 @@ You also need [Node.js](https://nodejs.org) 22.12 or newer, and on Windows the
 cd app && npm install && npm run tauri dev
 ```
 
+The app is in 12 languages. The translations have not been reviewed by native speakers yet, so corrections are welcome:
+[how they work](docs/architecture.md#languages).
+
 ## Development
 
 ```bash

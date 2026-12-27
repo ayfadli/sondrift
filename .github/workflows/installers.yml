@@ -69,6 +69,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
       - uses: actions/download-artifact@v4
         with:
           name: ffmpeg-${{ matrix.target }}
@@ -95,10 +97,16 @@ jobs:
             *) export PATH="$RUNNER_TEMP/tools:$PATH" ;;
           esac
           command -v ffmpeg && ffmpeg -version
-          cargo test --workspace --locked
+          cargo test --release --workspace --locked --no-fail-fast
 
       - run: npx tauri build --bundles ${{ matrix.bundle }} --config src-tauri/tauri.installer.json
         working-directory: app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sondrift-${{ matrix.target }}
+          path: target/release/bundle/${{ matrix.bundle }}/*.${{ matrix.bundle == 'dmg' && 'dmg' || 'exe' }}
+          if-no-files-found: error
 
       - name: Install and check (macOS)
         if: runner.os == 'macOS'
@@ -129,8 +137,3 @@ jobs:
           name: pictures-of-the-check
           path: pictures
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Sondrift-${{ matrix.target }}
-          path: target/release/bundle/${{ matrix.bundle }}/*.${{ matrix.bundle == 'dmg' && 'dmg' || 'exe' }}
-          if-no-files-found: error

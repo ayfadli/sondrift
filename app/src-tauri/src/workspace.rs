@@ -819,6 +819,14 @@ mod tests {
         std::fs::create_dir(cache.path().join("something else")).unwrap();
 
         let next = workspace(cache.path());
+        // A program that another test starts at this moment has the lock for an instant, too.
+        for _ in 0..100 {
+            if !left.exists() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+            remove_abandoned(cache.path());
+        }
         assert!(!left.exists() && running.folder().exists() && next.folder().exists());
         assert!(cache.path().join("something else").exists());
     }

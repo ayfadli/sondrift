@@ -3,6 +3,7 @@
 use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
 
 use serde::de::DeserializeOwned;
 use serde::Serialize;
@@ -17,6 +18,8 @@ const PREFERENCES: &str = "preferences.json";
 const DRAFT: &str = "project.json";
 const RECENT: &str = "recent.json";
 const HISTORY: &str = "history.json";
+/// How long an instance that is just ending, as after a restart, may still hold the lock.
+const PATIENCE: Duration = Duration::from_millis(500);
 
 pub struct Data {
     folder: PathBuf,
@@ -31,11 +34,24 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+fn free_within(file: &File, patience: Duration) -> bool {
+    let start = Instant::now();
+    loop {
+        if file.try_lock().is_ok() {
+            return true;
+        }
+        if start.elapsed() >= patience {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 impl Data {
     pub fn open(folder: &Path) -> std::io::Result<Self> {
         std::fs::create_dir_all(folder)?;
         let first = File::create(folder.join("lock"))?;
-        let first = first.try_lock().is_ok().then_some(first);
+        let first = free_within(&first, PATIENCE).then_some(first);
         let saved = Self::read::<serde_json::Value>(folder, PREFERENCES);
         Ok(Self {
             preferences: Mutex::new(Preferences::from_saved(&saved)),
@@ -176,6 +192,18 @@ mod tests {
         data.set_preferences(wishes).unwrap();
         data.note(event());
         assert!(data.history().is_empty() && data.recent().projects.is_empty());
+    }
+
+    #[test]
+    fn waits_for_an_instance_that_is_just_ending() {
+        let folder = tempfile::tempdir().unwrap();
+        let ending = Data::open(folder.path()).unwrap();
+        let end = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            drop(ending);
+        });
+        assert!(Data::open(folder.path()).unwrap().first.is_some());
+        end.join().unwrap();
     }
 
     #[test]

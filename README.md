@@ -154,3 +154,6 @@ Builds between releases are at the bottom of each finished run of the
 
 Sondrift has no license yet, so for now it is not open source in the legal sense: you can read the code and try the app, but not
 reuse or pass them on.
+
+<sub>Apple, the Apple logo, Mac and macOS are trademarks of Apple Inc. Windows and its logo are trademarks of Microsoft. Sondrift is not
+connected with either company.</sub>

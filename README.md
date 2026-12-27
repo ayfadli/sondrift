@@ -3,8 +3,42 @@
 Sondrift cleans up speech recordings on your own computer: it removes background noise, cuts rumble, evens
 out voices and sets loudness. No account, no upload, no microphone needed.
 
-**Status: early development.** There is a desktop app and a command-line tool. You can
-[download a test build](https://github.com/ayfadli/sondrift/releases) for macOS and Windows; there is no finished release yet.
+![A recording in Sondrift after cleaning up: the voice stands out from a dark background, next to the settings](docs/images/clean-up.png)
+
+## Download
+
+| | | |
+|---|---|---|
+| **macOS** 14 or newer, Apple Silicon | [**Download for Mac**](https://github.com/ayfadli/sondrift/releases/download/v0.1.0-test.1/Sondrift_0.1.0_aarch64.dmg) | 43 MB |
+| **Windows** 10 or 11, 64-bit | [**Download for Windows**](https://github.com/ayfadli/sondrift/releases/download/v0.1.0-test.1/Sondrift_0.1.0_x64-setup.exe) | 39 MB |
+
+This is a first test build, not a finished release. FFmpeg is included, nothing else is needed. Checksums, licenses and other builds
+are on the [Releases page](https://github.com/ayfadli/sondrift/releases).
+
+The installers are not signed by a known developer, so both systems warn the first time:
+
+- **macOS:** open the app once, then allow it in System Settings, Privacy & Security, with "Open Anyway".
+- **Windows:** choose "More info", then "Run anyway".
+
+Newer builds between releases are at the bottom of each finished run of the
+[Installers workflow](https://github.com/ayfadli/sondrift/actions/workflows/installers.yml), for anyone who is signed in to GitHub.
+
+## Screenshots
+
+The same recording before cleaning up. The noise fills the space between and below the voice:
+
+![The original recording in Sondrift, with noise across the whole picture](docs/images/original.png)
+
+Several files in one project, each with its own settings:
+
+![The file list of a project with two recordings and a video, all cleaned up](docs/images/files.png)
+
+The sound in all pictures is clip `p257_287` of the [Noisy speech database](https://doi.org/10.7488/ds/2117) by Cassia Valentini-Botinhao,
+University of Edinburgh, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## What it does
+
+**Status: early development.** There is a desktop app and a command-line tool.
 
 | | |
 |---|---|
@@ -16,7 +50,7 @@ out voices and sets loudness. No account, no upload, no microphone needed.
 
 **Music is treated as noise.** The engine keeps speech and removes everything else.
 
-## Try it
+## Command line
 
 You need [Rust](https://rustup.rs) 1.95 or newer, and FFmpeg with FFprobe on your `PATH`.
 
@@ -34,19 +68,6 @@ cargo build --release
 
 The source file is never changed, and an existing output file is never replaced. Use `--reduction 12` to
 keep some of the room sound, `--track` to choose an audio track, and `sondrift inspect` to list them.
-
-## Test installers
-
-The [Releases page](https://github.com/ayfadli/sondrift/releases) has a disk image (`.dmg`) for Macs with Apple Silicon (macOS 14 or
-newer) and an installer (`.exe`) for Windows 10 and 11 (x64). FFmpeg is included, nothing else is needed.
-
-They are not signed by a known developer, so both systems warn:
-
-- **macOS:** open the app once, then allow it in System Settings, Privacy & Security, with "Open Anyway".
-- **Windows:** choose "More info", then "Run anyway".
-
-Newer builds between releases are at the bottom of each finished run of the
-[Installers workflow](https://github.com/ayfadli/sondrift/actions/workflows/installers.yml), for anyone who is signed in to GitHub.
 
 ## Desktop app from source
 

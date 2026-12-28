@@ -1,7 +1,6 @@
 # Third-party components
 
-Sondrift itself has **no license yet**. That is the maintainer's decision; see
-[docs/architecture.md](docs/architecture.md#license-of-sondrift-itself).
+Sondrift itself is under the [MIT License](LICENSE). The parts below keep their own.
 
 | Component | License | How it is used |
 |---|---|---|

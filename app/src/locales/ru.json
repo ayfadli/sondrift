@@ -453,7 +453,7 @@
   "The section is made again.": "Фрагмент создаётся заново.",
   "The settings have changed since the last clean-up.": "Настройки изменились после последней очистки.",
   "The sound wave in the introduction is one of its recordings, reduced to an outline, before and after Sondrift. By Cassia Valentini-Botinhao, University of Edinburgh.": "Звуковая волна во введении — одна из её записей, сведённая к контуру, до и после Sondrift. Автор: Cassia Valentini-Botinhao, Эдинбургский университет.",
-  "The source code of Sondrift is public, but it has no license yet. Until it has one, others may read it, but not use it in their own work.": "Исходный код Sondrift открыт для чтения, но лицензии у него пока нет. До её появления другие могут читать код, но не использовать в своих работах.",
+  "The source code of Sondrift is under the MIT License. Anyone may use, change and share it, as long as the copyright notice stays with it.": "Исходный код Sondrift распространяется по лицензии MIT. Любой может использовать, изменять и распространять его, если сохраняет уведомление об авторских правах.",
   "The source ends {missing} s earlier than it claims to.": "Источник заканчивается на {missing} с раньше, чем в нём указано.",
   "The system does not allow Sondrift to use this file or folder.": "Система не разрешает Sondrift использовать этот файл или папку.",
   "The system reported an error.": "Система сообщила об ошибке.",

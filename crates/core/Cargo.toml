@@ -3,6 +3,7 @@ name = "sondrift-core"
 description = "Local speech enhancement and loudness processing for audio files"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 

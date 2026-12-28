@@ -467,7 +467,7 @@
   "The section is made again.": "يُعاد إنشاء المقطع.",
   "The settings have changed since the last clean-up.": "تغيّرت الإعدادات منذ آخر تنظيف.",
   "The sound wave in the introduction is one of its recordings, reduced to an outline, before and after Sondrift. By Cassia Valentini-Botinhao, University of Edinburgh.": "الموجة الصوتية في المقدمة أحد تسجيلاتها بعد اختزاله إلى إطار خارجي، قبل Sondrift وبعده. من إعداد Cassia Valentini-Botinhao، جامعة إدنبرة.",
-  "The source code of Sondrift is public, but it has no license yet. Until it has one, others may read it, but not use it in their own work.": "الشيفرة المصدرية لـ Sondrift منشورة، لكن لا ترخيص لها بعد. إلى أن يصدر ترخيص، يمكن للآخرين قراءتها دون استخدامها في أعمالهم.",
+  "The source code of Sondrift is under the MIT License. Anyone may use, change and share it, as long as the copyright notice stays with it.": "الشيفرة المصدرية لـ Sondrift مرخّصة برخصة MIT. يمكن لأي شخص استخدامها وتعديلها ومشاركتها، بشرط أن يبقى إشعار حقوق النشر معها.",
   "The source ends {missing} s earlier than it claims to.": "ينتهي المصدر قبل {missing} ث مما هو مذكور فيه.",
   "The system does not allow Sondrift to use this file or folder.": "لا يسمح النظام لـ Sondrift باستخدام هذا الملف أو المجلد.",
   "The system reported an error.": "أبلغ النظام عن خطأ.",

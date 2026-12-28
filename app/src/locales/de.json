@@ -439,7 +439,7 @@
   "The section is made again.": "Der Ausschnitt wird neu erstellt.",
   "The settings have changed since the last clean-up.": "Die Einstellungen haben sich seit dem letzten Bereinigen geändert.",
   "The sound wave in the introduction is one of its recordings, reduced to an outline, before and after Sondrift. By Cassia Valentini-Botinhao, University of Edinburgh.": "Die Tonkurve in der Einführung ist eine ihrer Aufnahmen, auf einen Umriss reduziert, vor und nach Sondrift. Von Cassia Valentini-Botinhao, Universität Edinburgh.",
-  "The source code of Sondrift is public, but it has no license yet. Until it has one, others may read it, but not use it in their own work.": "Der Quellcode von Sondrift ist öffentlich, hat aber noch keine Lizenz. Bis dahin dürfen andere ihn lesen, aber nicht in eigenen Arbeiten verwenden.",
+  "The source code of Sondrift is under the MIT License. Anyone may use, change and share it, as long as the copyright notice stays with it.": "Der Quellcode von Sondrift steht unter der MIT-Lizenz. Jeder darf ihn verwenden, ändern und weitergeben, solange der Urheberrechtshinweis dabei bleibt.",
   "The source ends {missing} s earlier than it claims to.": "Die Quelle endet {missing} s früher, als sie angibt.",
   "The system does not allow Sondrift to use this file or folder.": "Das System erlaubt Sondrift nicht, diese Datei oder diesen Ordner zu benutzen.",
   "The system reported an error.": "Das System hat einen Fehler gemeldet.",

@@ -152,8 +152,8 @@ Builds between releases are at the bottom of each finished run of the
 
 ## License
 
-Sondrift has no license yet, so for now it is not open source in the legal sense: you can read the code and try the app, but not
-reuse or pass them on.
+Sondrift is open source under the [MIT License](LICENSE): you can use, change and share it, as long as you keep the copyright notice.
+The speech model, FFmpeg and the other parts it comes with keep [their own licenses](THIRD_PARTY_LICENSES.md).
 
 <sub>Apple, the Apple logo, Mac and macOS are trademarks of Apple Inc. Windows and its logo are trademarks of Microsoft. Sondrift is not
 connected with either company.</sub>

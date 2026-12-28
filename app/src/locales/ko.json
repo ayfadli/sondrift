@@ -432,7 +432,7 @@
   "The section is made again.": "구간을 다시 만드는 중입니다.",
   "The settings have changed since the last clean-up.": "마지막 정리 이후 설정이 변경되었습니다.",
   "The sound wave in the introduction is one of its recordings, reduced to an outline, before and after Sondrift. By Cassia Valentini-Botinhao, University of Edinburgh.": "소개에 나오는 음파는 이 데이터베이스의 녹음 하나를 윤곽으로 줄인 것으로, Sondrift 적용 전과 후입니다. Cassia Valentini-Botinhao, 에든버러 대학교.",
-  "The source code of Sondrift is public, but it has no license yet. Until it has one, others may read it, but not use it in their own work.": "Sondrift의 소스 코드는 공개되어 있지만 아직 라이선스가 없습니다. 라이선스가 정해질 때까지 다른 사람은 코드를 읽을 수 있지만 자신의 작업에 사용할 수는 없습니다.",
+  "The source code of Sondrift is under the MIT License. Anyone may use, change and share it, as long as the copyright notice stays with it.": "Sondrift의 소스 코드는 MIT 라이선스로 공개되어 있습니다. 저작권 표시를 유지하면 누구나 사용하고 수정하고 공유할 수 있습니다.",
   "The source ends {missing} s earlier than it claims to.": "소스가 표시된 길이보다 {missing}초 일찍 끝납니다.",
   "The system does not allow Sondrift to use this file or folder.": "시스템에서 Sondrift가 이 파일이나 폴더를 사용하는 것을 허용하지 않습니다.",
   "The system reported an error.": "시스템에서 오류를 보고했습니다.",

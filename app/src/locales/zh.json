@@ -432,7 +432,7 @@
   "The section is made again.": "正在重新生成片段。",
   "The settings have changed since the last clean-up.": "上次清理之后设置已更改。",
   "The sound wave in the introduction is one of its recordings, reduced to an outline, before and after Sondrift. By Cassia Valentini-Botinhao, University of Edinburgh.": "介绍中的声波取自其中一段录音，简化为轮廓，分别为 Sondrift 处理前后。作者：Cassia Valentini-Botinhao，爱丁堡大学。",
-  "The source code of Sondrift is public, but it has no license yet. Until it has one, others may read it, but not use it in their own work.": "Sondrift 的源代码是公开的，但还没有许可证。在此之前，他人可以阅读，但不能用于自己的作品。",
+  "The source code of Sondrift is under the MIT License. Anyone may use, change and share it, as long as the copyright notice stays with it.": "Sondrift 的源代码采用 MIT 许可证。任何人都可以使用、修改和分享，只要保留版权声明。",
   "The source ends {missing} s earlier than it claims to.": "源文件比其标明的时长早结束 {missing} 秒。",
   "The system does not allow Sondrift to use this file or folder.": "系统不允许 Sondrift 使用此文件或文件夹。",
   "The system reported an error.": "系统报告了一个错误。",

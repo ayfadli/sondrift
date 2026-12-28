@@ -219,13 +219,9 @@ dropped there is opened in the same session and is still open afterwards.
 
 ## License of Sondrift itself
 
-Not chosen. Every current dependency allows any of these:
-
-- **MIT or Apache-2.0:** anyone may build closed products from it. Apache-2.0 adds a patent grant.
-- **GPL-3.0:** anyone who distributes a modified version must publish its source. It also permits a GPL build of FFmpeg.
-
-Without a license, nobody else may legally use or contribute to the code. The introduction already says "Open source", which
-becomes true only with a license. **Choose one before the first release, or change that line.**
+MIT, since 2026-12-28. Anyone may use, change and share the code, also in closed products, as long as the copyright notice stays.
+It is the shortest of the common licenses, and every current dependency allows it. The alternatives were Apache-2.0, which adds a patent
+grant, and GPL-3.0, which makes whoever distributes a modified version publish its source and permits a GPL build of FFmpeg.
 
 ## Design direction
 

@@ -105,7 +105,7 @@ export function AboutView({ session }: { session: Session }) {
       <footer>
         <p>
           {t(
-            'The source code of Sondrift is public, but it has no license yet. Until it has one, others may read it, but not use it in their own work.',
+            'The source code of Sondrift is under the MIT License. Anyone may use, change and share it, as long as the copyright notice stays with it.',
           )}
         </p>
         <p>

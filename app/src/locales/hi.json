@@ -439,7 +439,7 @@
   "The section is made again.": "यह हिस्सा फिर से बनाया जा रहा है।",
   "The settings have changed since the last clean-up.": "पिछली सफ़ाई के बाद सेटिंग्ज़ बदल गई हैं।",
   "The sound wave in the introduction is one of its recordings, reduced to an outline, before and after Sondrift. By Cassia Valentini-Botinhao, University of Edinburgh.": "परिचय की ध्वनि तरंग इसकी एक रिकॉर्डिंग है, जिसे केवल रूपरेखा में दिखाया गया है, Sondrift से पहले और बाद में। Cassia Valentini-Botinhao, एडिनबर्ग विश्वविद्यालय।",
-  "The source code of Sondrift is public, but it has no license yet. Until it has one, others may read it, but not use it in their own work.": "Sondrift का सोर्स कोड सार्वजनिक है, लेकिन उसका अभी कोई लाइसेंस नहीं है। लाइसेंस मिलने तक दूसरे उसे पढ़ सकते हैं, लेकिन अपने काम में इस्तेमाल नहीं कर सकते।",
+  "The source code of Sondrift is under the MIT License. Anyone may use, change and share it, as long as the copyright notice stays with it.": "Sondrift का सोर्स कोड MIT लाइसेंस के तहत है। कोई भी इसे इस्तेमाल कर सकता है, बदल सकता है और साझा कर सकता है, बशर्ते कॉपीराइट सूचना इसके साथ बनी रहे।",
   "The source ends {missing} s earlier than it claims to.": "स्रोत अपनी बताई अवधि से {missing} से. पहले ख़त्म होता है।",
   "The system does not allow Sondrift to use this file or folder.": "सिस्टम Sondrift को यह फ़ाइल या फ़ोल्डर इस्तेमाल करने की अनुमति नहीं देता।",
   "The system reported an error.": "सिस्टम ने एक त्रुटि बताई।",
